@@ -100,9 +100,13 @@ if "autenticado" not in st.session_state:
     st.session_state.autenticado = False
     st.session_state.uid = ""
 if "intentos_fallidos" not in st.session_state:
-    st.session_state.intentos_fallidos = 0
+    st.session_state.intentos_fallidos = 0; st.session_state.ultima_actividad = time.time()
     st.session_state.bloqueado_hasta = 0.0
 
+if st.session_state.autenticado and time.time() - st.session_state.get("ultima_actividad", time.time()) > 900:
+    st.session_state.autenticado = False; st.session_state.uid = ""; st.warning("⏳ Sesión cerrada por inactividad (15 min).")
+if st.session_state.autenticado:
+    st.session_state.ultima_actividad = time.time()
 if not st.session_state.autenticado:
     st.markdown("<div class='titulo-login'>📋 Sistema Contable<br>Congregación Hermanas Carmelitas</div>", unsafe_allow_html=True)
     _, col_l, _ = st.columns([1, 1.5, 1])
@@ -136,7 +140,7 @@ if not st.session_state.autenticado:
                             cn.close()
                             st.session_state.autenticado = True
                             st.session_state.uid = u_clean
-                            st.session_state.intentos_fallidos = 0
+                            st.session_state.intentos_fallidos = 0; st.session_state.ultima_actividad = time.time()
                             st.rerun()
                         else:
                             cn.close()
@@ -446,8 +450,13 @@ if uid == "admin_general":
             c_nueva = st.text_input("Nombre de la Comunidad (ej: Comunidad Carmelitas Cumaná):")
             r_nueva = st.text_input("Nombre de la Ecónoma:")
             ced_nueva = st.text_input("Cédula:")
-            p_nueva = st.text_input("Clave de Acceso Inicial:", type="password")
+            p_nueva = st.text_input("Clave de Acceso para esta Sede:", type="password")
+            st.divider()
+            p_maestra = st.text_input("🔐 Autorizar con Clave de Madre General:", type="password")
             if st.form_submit_button("💾 Guardar / Actualizar Sede", type="primary", use_container_width=True):
+                cn_v = get_conn(); cr_v = cn_v.cursor(); cr_v.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", ("admin_general",)); adm_row = cr_v.fetchone(); cn_v.close()
+                if not adm_row or not verificar_clave(p_maestra, adm_row["clave_acceso"]):
+                    st.error("❌ Clave de Madre General incorrecta. Operación denegada."); st.stop()
                 if not u_nuevo or not c_nueva or not p_nueva:
                     st.warning("Complete al menos Usuario, Comunidad y Clave.")
                 else:
