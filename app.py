@@ -258,17 +258,51 @@ def generar_excel_bytes(rows, cfg):
     ws["A5"].font = Font(bold=True, size=13, color="5D4037")
     ws["A5"].alignment = Alignment(horizontal="center")
     ws.append([])
-    uid = st.session_state.uid
-if "tasa_bcv" not in st.session_state:
-    st.session_state.tasa_bcv = obtener_tasa_bcv()
-t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if st.session_state.tasa_bcv else "Sin red"
+    ws.append(["Recibo", "Fecha", "Cuenta", "Ref/Fact", "Tipo", "Categoria", "Descripcion", "Monto"])
+    borde = Border(left=Side(style="thin"), right=Side(style="thin"), top=Side(style="thin"), bottom=Side(style="thin"))
+    for col_i in range(1, 9):
+        c_cel = ws.cell(row=7, column=col_i)
+        c_cel.fill = PatternFill("solid", fgColor="5D4037")
+        c_cel.font = Font(bold=True, color="FFFFFF")
+        c_cel.alignment = Alignment(horizontal="center")
+        c_cel.border = borde
+    for idx, r in enumerate(rows, start=8):
+        sg = "+" if r["tipo"] == "Ingreso" else "-"
+        vals = [f"{int(r['nro_recibo']):04d}", r["fecha"], r["cuenta"], r["referencia"] or "-", r["tipo"], r["categoria"], r["descripcion"], f"{sg}{formatear_moneda(r['monto'], r['cuenta'])}"]
+        for ci, v in enumerate(vals, start=1):
+            c_cel = ws.cell(row=idx, column=ci, value=v); c_cel.border = borde
+            if ci in (1, 2, 4, 5): c_cel.alignment = Alignment(horizontal="center")
+            if ci == 8: c_cel.alignment = Alignment(horizontal="right"); c_cel.font = Font(bold=True, color="2E7D32" if r["tipo"] == "Ingreso" else "C62828")
+    f_firma = len(rows) + 11
+    ws.merge_cells(start_row=f_firma, start_column=1, end_row=f_firma, end_column=8); ws.cell(row=f_firma, column=1, value="_______________________________").alignment = Alignment(horizontal="center")
+    ws.merge_cells(start_row=f_firma+1, start_column=1, end_row=f_firma+1, end_column=8); ws.cell(row=f_firma+1, column=1, value=resp).font = Font(bold=True); ws.cell(row=f_firma+1, column=1).alignment = Alignment(horizontal="center")
+    ws.merge_cells(start_row=f_firma+2, start_column=1, end_row=f_firma+2, end_column=8); ws.cell(row=f_firma+2, column=1, value=f"Economa de la Comunidad - C.I.: {ced}").alignment = Alignment(horizontal="center")
+    for col_l, w_c in zip("ABCDEFGH", [10, 18, 20, 12, 10, 24, 32, 16]): ws.column_dimensions[col_l].width = w_c
+    out = io.BytesIO(); wb.save(out)
+    return out.getvalue()
 
-# ==========================================
-# 5. PANEL MADRE GENERAL / ECÓNOMA GENERAL
-# ==========================================
+@st.cache_data(ttl=120)
+def cargar_datos_sede(usuario_id: str):
+    cn = get_conn(); cr = cn.cursor()
+    cr.execute("SELECT comunidad, responsable, cedula FROM configuracion WHERE usuario_id = %s", (usuario_id,))
+    cfg = cr.fetchone() or {"comunidad": "Comunidad Carmelitas", "responsable": "Economa", "cedula": ""}
+    cr.execute("SELECT * FROM movimientos WHERE usuario_id = %s", (usuario_id,))
+    movs = cr.fetchall(); cn.close()
+    return cfg, movs
+
+@st.cache_data(ttl=120)
+def cargar_consolidado_general():
+    cn = get_conn(); cr = cn.cursor()
+    cr.execute("SELECT usuario_id, comunidad, responsable, cedula FROM configuracion WHERE usuario_id != %s ORDER BY usuario_id", ("admin_general",))
+    sedes = cr.fetchall()
+    cr.execute("SELECT * FROM movimientos")
+    todos_movs = cr.fetchall(); cn.close()
+    return sedes, todos_movs
+
 uid = st.session_state.uid
 if "tasa_bcv" not in st.session_state: st.session_state.tasa_bcv = obtener_tasa_bcv()
 t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if st.session_state.tasa_bcv else "Sin red"
+
 if uid == "admin_general":
     c_h1, c_h2 = st.columns([4, 1])
     c_h1.markdown("### 👑 ADMINISTRACIÓN GENERAL (16 COMUNIDADES)")
