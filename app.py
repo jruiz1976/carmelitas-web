@@ -414,6 +414,8 @@ if uid == "admin_general":
         st.session_state.tasa_bcv = obtener_tasa_bcv()
         st.rerun()
 
+    if "msg_admin" in st.session_state:
+        st.success(st.session_state.pop("msg_admin"))
     t_adm1, t_adm2, t_adm3, t_adm4 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
 
     with t_adm1:
@@ -497,7 +499,7 @@ if uid == "admin_general":
                     cn.commit()
                     cn.close()
                     st.cache_data.clear()
-                    st.success(msg)
+                    st.session_state["msg_admin"] = msg
                     st.rerun()
         st.divider()
         st.markdown("#### 🗑️ Eliminar Comunidad Inactiva")
@@ -518,7 +520,7 @@ if uid == "admin_general":
                         cr_d.execute("DELETE FROM movimientos WHERE usuario_id = %s", (u_del,))
                         cr_d.execute("DELETE FROM configuracion WHERE usuario_id = %s", (u_del,))
                         cn_d.commit(); cn_d.close(); st.cache_data.clear()
-                        st.success(f"✅ Comunidad {u_del} eliminada del sistema."); st.rerun()
+                        st.session_state["msg_admin"] = f"✅ Comunidad {u_del} eliminada del sistema."; st.rerun()
 
     with t_adm4:
         st.markdown("#### Cambiar Clave de Administración General")
