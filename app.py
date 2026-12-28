@@ -465,7 +465,7 @@ if uid == "admin_general":
 
     with t_adm3:
         st.markdown("#### Registrar Nueva Comunidad o Restablecer Clave")
-        with st.form("form_nueva_sede"):
+        with st.form("form_nueva_sede", clear_on_submit=True):
             u_nuevo = st.text_input("ID de Usuario (ej: carmelitas2 hasta carmelitas16):").strip().lower()
             c_nueva = st.text_input("Nombre de la Comunidad (ej: Comunidad Carmelitas Cumaná):")
             r_nueva = st.text_input("Nombre de la Ecónoma:")
@@ -504,7 +504,7 @@ if uid == "admin_general":
         st.divider()
         st.markdown("#### 🗑️ Eliminar Comunidad Inactiva")
         if sedes:
-            with st.form("form_eliminar_sede"):
+            with st.form("form_eliminar_sede", clear_on_submit=True):
                 mapa_del = {f"{s['comunidad']} ({s['usuario_id']})": s["usuario_id"] for s in sedes}
                 u_del = mapa_del[st.selectbox("Seleccione la comunidad a eliminar:", list(mapa_del.keys()))]
                 conf_chk = st.checkbox("Confirmo que deseo eliminar permanentemente esta sede y todos sus movimientos contables.")
