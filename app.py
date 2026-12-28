@@ -292,7 +292,7 @@ def generar_excel_consolidado(filas_df, totales):
     for col_i in range(1, 7):
         cel = ws.cell(row=4, column=col_i); cel.fill = PatternFill("solid", fgColor="5D4037"); cel.font = Font(bold=True, color="FFFFFF"); cel.alignment = Alignment(horizontal="center"); cel.border = borde
     for idx, f in enumerate(filas_df, start=5):
-        vals = [f["Usuario"], f["Comunidad"], f["Economa"], f["Caja (Bs.)"], f["Banco (Bs.)"], f["Divisas ($)"]]
+        vals = [f["Usuario"], f["Comunidad"], f.get("Ecónoma", ""), f["Caja (Bs.)"], f["Banco (Bs.)"], f["Divisas ($)"]]
         for ci, v in enumerate(vals, start=1):
             cel = ws.cell(row=idx, column=ci, value=v); cel.border = borde
             if ci >= 4: cel.alignment = Alignment(horizontal="right")
