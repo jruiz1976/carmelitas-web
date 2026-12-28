@@ -499,6 +499,27 @@ if uid == "admin_general":
                     st.cache_data.clear()
                     st.success(msg)
                     st.rerun()
+        st.divider()
+        st.markdown("#### 🗑️ Eliminar Comunidad Inactiva")
+        if sedes:
+            with st.form("form_eliminar_sede"):
+                mapa_del = {f"{s['comunidad']} ({s['usuario_id']})": s["usuario_id"] for s in sedes}
+                u_del = mapa_del[st.selectbox("Seleccione la comunidad a eliminar:", list(mapa_del.keys()))]
+                conf_chk = st.checkbox("Confirmo que deseo eliminar permanentemente esta sede y todos sus movimientos contables.")
+                p_del_adm = st.text_input("🔐 Autorizar con Clave de Madre General:", type="password")
+                if st.form_submit_button("🗑️ Eliminar Comunidad Permanentemente", use_container_width=True):
+                    cn_d = get_conn(); cr_d = cn_d.cursor()
+                    cr_d.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", ("admin_general",)); ra_d = cr_d.fetchone()
+                    if not conf_chk:
+                        st.warning("⚠️ Debe marcar la casilla de confirmación."); cn_d.close()
+                    elif not ra_d or not verificar_clave(p_del_adm, ra_d["clave_acceso"]):
+                        st.error("❌ Clave de Madre General incorrecta."); cn_d.close()
+                    else:
+                        cr_d.execute("DELETE FROM movimientos WHERE usuario_id = %s", (u_del,))
+                        cr_d.execute("DELETE FROM configuracion WHERE usuario_id = %s", (u_del,))
+                        cn_d.commit(); cn_d.close(); st.cache_data.clear()
+                        st.success(f"✅ Comunidad {u_del} eliminada del sistema."); st.rerun()
+
     with t_adm4:
         st.markdown("#### Cambiar Clave de Administración General")
         with st.form("f_adm_clave"):
