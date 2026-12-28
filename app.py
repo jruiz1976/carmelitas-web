@@ -283,20 +283,28 @@ def generar_excel_bytes(rows, cfg):
 
 def generar_excel_consolidado(filas_df, totales):
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Consolidado Congregacion"
-    ws.merge_cells("A1:F1"); ws["A1"] = "CONSOLIDADO GENERAL - CONGREGACION HERMANAS CARMELITAS"
-    ws["A1"].font = Font(bold=True, size=13, color="5D4037"); ws["A1"].alignment = Alignment(horizontal="center")
-    ws.merge_cells("A2:F2"); ws["A2"] = f"Fecha de Emision: {ahora_ve().strftime('%d/%m/%Y %H:%M')}"
-    ws["A2"].alignment = Alignment(horizontal="center")
+    ws.merge_cells("A1:F4")
+    ruta_logo = buscar_ruta_logo()
+    if ruta_logo:
+        p_im = PILImg.open(ruta_logo); w_o, h_o = p_im.size; buf_img = io.BytesIO()
+        p_im.crop((0, int(h_o*0.04), int(w_o*0.95), h_o)).save(buf_img, format="PNG"); buf_img.seek(0)
+        img = XLImage(buf_img); escala = 115 / img.height; img.width = int(img.width*escala); img.height = 115
+        for r_i in range(1, 5): ws.row_dimensions[r_i].height = 24
+        ws.add_image(img, "C1")
+    ws.merge_cells("A5:F5"); ws["A5"] = "CONSOLIDADO GENERAL - CONGREGACION HERMANAS CARMELITAS"
+    ws["A5"].font = Font(bold=True, size=13, color="5D4037"); ws["A5"].alignment = Alignment(horizontal="center")
+    ws.merge_cells("A6:F6"); ws["A6"] = f"Fecha de Emision: {ahora_ve().strftime('%d/%m/%Y %H:%M')}"
+    ws["A6"].alignment = Alignment(horizontal="center")
     ws.append([]); ws.append(["Usuario", "Comunidad", "Economa", "Caja Efectivo (Bs.)", "Banco (Bs.)", "Caja Divisas ($)"])
     borde = Border(left=Side(style="thin"), right=Side(style="thin"), top=Side(style="thin"), bottom=Side(style="thin"))
     for col_i in range(1, 7):
-        cel = ws.cell(row=4, column=col_i); cel.fill = PatternFill("solid", fgColor="5D4037"); cel.font = Font(bold=True, color="FFFFFF"); cel.alignment = Alignment(horizontal="center"); cel.border = borde
-    for idx, f in enumerate(filas_df, start=5):
+        cel = ws.cell(row=8, column=col_i); cel.fill = PatternFill("solid", fgColor="5D4037"); cel.font = Font(bold=True, color="FFFFFF"); cel.alignment = Alignment(horizontal="center"); cel.border = borde
+    for idx, f in enumerate(filas_df, start=9):
         vals = [f["Usuario"], f["Comunidad"], f.get("Ecónoma", ""), f["Caja (Bs.)"], f["Banco (Bs.)"], f["Divisas ($)"]]
         for ci, v in enumerate(vals, start=1):
             cel = ws.cell(row=idx, column=ci, value=v); cel.border = borde
             if ci >= 4: cel.alignment = Alignment(horizontal="right")
-    f_tot = len(filas_df) + 5
+    f_tot = len(filas_df) + 9
     tot_vals = ["", "TOTAL CONGREGACION", "", formatear_moneda(totales["Caja Efectivo (Bs.)"], "Bs."), formatear_moneda(totales["Banco (Bs.)"], "Bs."), formatear_moneda(totales["Caja Divisas ($)"], "$")]
     for ci, v in enumerate(tot_vals, start=1):
         cel = ws.cell(row=f_tot, column=ci, value=v); cel.border = borde; cel.font = Font(bold=True, color="5D4037"); cel.fill = PatternFill("solid", fgColor="F5E6D3")
