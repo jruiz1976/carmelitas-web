@@ -26,6 +26,7 @@ def encriptar_clave(clave: str) -> str:
     return hashlib.sha256(combinada).hexdigest()
 
 def verificar_clave(clave_ingresada: str, clave_guardada: str) -> bool:
+    if clave_guardada.startswith("TEMP:"): clave_guardada = clave_guardada[5:]
     cg = clave_guardada[5:] if clave_guardada.startswith("TEMP:") else clave_guardada
     if len(cg) == 64:
         return encriptar_clave(clave_ingresada) == cg
@@ -132,7 +133,7 @@ if not st.session_state.autenticado:
                         cr.execute("SELECT * FROM configuracion WHERE usuario_id = %s", (u_clean,))
                         user = cr.fetchone()
                         if user and verificar_clave(pin_in, user["clave_acceso"]):
-                            if not user["clave_acceso"].startswith("TEMP:") and len(user["clave_acceso"]) != 64:
+                            if not user["clave_acceso"].startswith("TEMP:") and not user["clave_acceso"].startswith("TEMP:") and len(user["clave_acceso"]) != 64:
                                 cr.execute(
                                     "UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s",
                                     (encriptar_clave(pin_in), u_clean)
@@ -140,7 +141,7 @@ if not st.session_state.autenticado:
                                 cn.commit()
                             cn.close()
                             st.session_state.autenticado = True
-                            st.session_state.uid = u_clean
+                            st.session_state.uid = u_clean; st.session_state.debe_cambiar = user["clave_acceso"].startswith("TEMP:")
                             st.session_state.debe_cambiar_clave = user["clave_acceso"].startswith("TEMP:")
                             st.session_state.intentos_fallidos = 0; st.session_state.ultima_actividad = time.time()
                             st.rerun()
@@ -340,6 +341,19 @@ uid = st.session_state.uid
 if "tasa_bcv" not in st.session_state: st.session_state.tasa_bcv = obtener_tasa_bcv()
 t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if st.session_state.tasa_bcv else "Sin red"
 
+if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
+    st.warning("🔐 Seguridad: Su clave actual es temporal. Debe crear una clave personal para entrar al sistema.")
+    with st.form("f_forzar"):
+        nc1 = st.text_input("Nueva Clave Personal (mín. 4 caracteres):", type="password")
+        nc2 = st.text_input("Confirmar Nueva Clave:", type="password")
+        if st.form_submit_button("✅ Guardar y Entrar", type="primary", use_container_width=True):
+            if len(nc1.strip()) < 4 or nc1.strip() != nc2.strip(): st.error("❌ Las claves no coinciden o son muy cortas.")
+            else:
+                cn = get_conn(); cr = cn.cursor()
+                cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(nc1), uid))
+                cn.commit(); cn.close(); st.session_state.debe_cambiar = False; st.rerun()
+    st.stop()
+
 if uid == "admin_general":
     c_h1, c_h2 = st.columns([4, 1])
     c_h1.markdown("### 👑 ADMINISTRACIÓN GENERAL (16 COMUNIDADES)")
@@ -398,7 +412,7 @@ if uid == "admin_general":
         st.session_state.tasa_bcv = obtener_tasa_bcv()
         st.rerun()
 
-    t_adm1, t_adm2, t_adm3 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes"])
+    t_adm1, t_adm2, t_adm3 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
 
     with t_adm1:
         if resumen_sedes:
@@ -469,13 +483,13 @@ if uid == "admin_general":
                     if existe:
                         cr.execute(
                             "UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s, clave_acceso=%s WHERE usuario_id=%s",
-                            (c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + encriptar_clave(p_nueva), u_nuevo)
+                            (c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + "TEMP:" + encriptar_clave(p_nueva), u_nuevo)
                         )
                         msg = f"✅ Datos y clave actualizados para {u_nuevo}."
                     else:
                         cr.execute(
                             "INSERT INTO configuracion (usuario_id, comunidad, responsable, cedula, clave_acceso) VALUES (%s,%s,%s,%s,%s)",
-                            (u_nuevo, c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + encriptar_clave(p_nueva))
+                            (u_nuevo, c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + "TEMP:" + encriptar_clave(p_nueva))
                         )
                         msg = f"✅ Nueva sede {u_nuevo} creada correctamente."
                     cn.commit()
