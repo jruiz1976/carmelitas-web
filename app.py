@@ -415,7 +415,7 @@ if uid == "admin_general":
         st.rerun()
 
     if "msg_admin" in st.session_state:
-        st.success(st.session_state.pop("msg_admin"))
+        st.toast(st.session_state.pop("msg_admin"), icon="✅")
     t_adm1, t_adm2, t_adm3, t_adm4 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
 
     with t_adm1:
