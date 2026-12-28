@@ -412,7 +412,7 @@ if uid == "admin_general":
         st.session_state.tasa_bcv = obtener_tasa_bcv()
         st.rerun()
 
-    t_adm1, t_adm2, t_adm3 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
+    t_adm1, t_adm2, t_adm3, t_adm4 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
 
     with t_adm1:
         if resumen_sedes:
@@ -497,6 +497,18 @@ if uid == "admin_general":
                     st.cache_data.clear()
                     st.success(msg)
                     st.rerun()
+    with t_adm4:
+        st.markdown("#### Cambiar Clave de Administración General")
+        with st.form("f_adm_clave"):
+            ca = st.text_input("Clave Actual:", type="password")
+            cn1 = st.text_input("Nueva Clave:", type="password")
+            cn2 = st.text_input("Confirmar Nueva Clave:", type="password")
+            if st.form_submit_button("🔐 Actualizar Mi Clave", type="primary", use_container_width=True):
+                cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", ("admin_general",)); ra = cr.fetchone()
+                if not ra or not verificar_clave(ca, ra["clave_acceso"]): st.error("❌ Clave actual incorrecta."); cn.close()
+                elif len(cn1.strip()) < 4 or cn1.strip() != cn2.strip(): st.warning("⚠️ Verifique la nueva clave (mín. 4 caracteres)."); cn.close()
+                else: cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(cn1), "admin_general")); cn.commit(); cn.close(); st.success("✅ Clave actualizada.")
+
     st.stop()
 
 # ==========================================
