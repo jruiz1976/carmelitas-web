@@ -281,6 +281,29 @@ def generar_excel_bytes(rows, cfg):
     out = io.BytesIO(); wb.save(out)
     return out.getvalue()
 
+def generar_excel_consolidado(filas_df, totales):
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Consolidado Congregacion"
+    ws.merge_cells("A1:F1"); ws["A1"] = "CONSOLIDADO GENERAL - CONGREGACION HERMANAS CARMELITAS"
+    ws["A1"].font = Font(bold=True, size=13, color="5D4037"); ws["A1"].alignment = Alignment(horizontal="center")
+    ws.merge_cells("A2:F2"); ws["A2"] = f"Fecha de Emision: {ahora_ve().strftime('%d/%m/%Y %H:%M')}"
+    ws["A2"].alignment = Alignment(horizontal="center")
+    ws.append([]); ws.append(["Usuario", "Comunidad", "Economa", "Caja Efectivo (Bs.)", "Banco (Bs.)", "Caja Divisas ($)"])
+    borde = Border(left=Side(style="thin"), right=Side(style="thin"), top=Side(style="thin"), bottom=Side(style="thin"))
+    for col_i in range(1, 7):
+        cel = ws.cell(row=4, column=col_i); cel.fill = PatternFill("solid", fgColor="5D4037"); cel.font = Font(bold=True, color="FFFFFF"); cel.alignment = Alignment(horizontal="center"); cel.border = borde
+    for idx, f in enumerate(filas_df, start=5):
+        vals = [f["Usuario"], f["Comunidad"], f["Economa"], f["Caja (Bs.)"], f["Banco (Bs.)"], f["Divisas ($)"]]
+        for ci, v in enumerate(vals, start=1):
+            cel = ws.cell(row=idx, column=ci, value=v); cel.border = borde
+            if ci >= 4: cel.alignment = Alignment(horizontal="right")
+    f_tot = len(filas_df) + 5
+    tot_vals = ["", "TOTAL CONGREGACION", "", formatear_moneda(totales["Caja Efectivo (Bs.)"], "Bs."), formatear_moneda(totales["Banco (Bs.)"], "Bs."), formatear_moneda(totales["Caja Divisas ($)"], "$")]
+    for ci, v in enumerate(tot_vals, start=1):
+        cel = ws.cell(row=f_tot, column=ci, value=v); cel.border = borde; cel.font = Font(bold=True, color="5D4037"); cel.fill = PatternFill("solid", fgColor="F5E6D3")
+        if ci >= 4: cel.alignment = Alignment(horizontal="right")
+    for col_l, w_c in zip("ABCDEF", [16, 32, 26, 20, 20, 18]): ws.column_dimensions[col_l].width = w_c
+    out = io.BytesIO(); wb.save(out); return out.getvalue()
+
 @st.cache_data(ttl=120)
 def cargar_datos_sede(usuario_id: str):
     cn = get_conn(); cr = cn.cursor()
@@ -306,6 +329,7 @@ t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", "
 if uid == "admin_general":
     c_h1, c_h2 = st.columns([4, 1])
     c_h1.markdown("### 👑 ADMINISTRACIÓN GENERAL (16 COMUNIDADES)")
+    st.caption("💻 Vista Gerencial: Para mayor comodidad auditando las 16 sedes, se recomienda usar en computadora.")
     if c_h2.button("🚪 Salir", use_container_width=True):
         st.session_state.autenticado = False
         st.session_state.uid = ""
@@ -375,6 +399,7 @@ if uid == "admin_general":
                     "Divisas ($)": formatear_moneda(d["Caja Divisas ($)"], "$")
                 })
             st.dataframe(pd.DataFrame(filas_df), use_container_width=True, hide_index=True)
+            st.download_button("📥 Descargar Consolidado Global en Excel (.xlsx)", data=generar_excel_consolidado(filas_df, totales_globales), file_name=f"Consolidado_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
 
