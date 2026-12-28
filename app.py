@@ -7,7 +7,7 @@ from psycopg2.extras import RealDictCursor
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.drawing.image import Image as XLImage
-from PIL import Image as PILImg, ImageDraw, ImageFont
+from PIL import Image as PILImg, ImageDraw
 
 st.set_page_config(
     page_title="Sistema Contable - Hermanas Carmelitas",
@@ -20,9 +20,6 @@ TZ_VE = timezone(timedelta(hours=-4))
 def ahora_ve():
     return datetime.now(TZ_VE)
 
-# ==========================================
-# 1. SEGURIDAD Y CONEXIÓN A SUPABASE
-# ==========================================
 def encriptar_clave(clave: str) -> str:
     sal = st.secrets.get("SECRET_SALT", "Carmelitas_2026_Seguridad")
     combinada = f"{sal}:{clave.strip()}".encode("utf-8")
@@ -40,16 +37,20 @@ def get_conn():
         connect_timeout=10
     )
 
-# ==========================================
-# 2. ESTILOS MÓVILES (RESPONSIVE UI)
-# ==========================================
 st.markdown("""
 <style>
     .block-container {
-        padding-top: 1.2rem !important;
+        padding-top: 3.5rem !important;
         padding-bottom: 2rem !important;
         padding-left: 1rem !important;
         padding-right: 1rem !important;
+    }
+    .titulo-login {
+        text-align: center;
+        font-size: 1.35rem;
+        line-height: 1.3;
+        margin-bottom: 1rem;
+        font-weight: 700;
     }
     .saldo-grid {
         display: grid;
@@ -63,30 +64,29 @@ st.markdown("""
         }
     }
     .saldo-card {
-        background-color: #f8f9fa;
+        background-color: #262730;
+        border: 1px solid #3c3f4a;
         border-left: 4px solid #5D4037;
         border-radius: 8px;
         padding: 10px 12px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
     .saldo-titulo {
         font-size: 0.78rem;
-        color: #555;
+        color: #b0b3b8;
         font-weight: 600;
         margin-bottom: 2px;
     }
     .saldo-valor {
-        font-size: 1.15rem;
+        font-size: 1.1rem;
         font-weight: 700;
-        color: #1f1f1f;
+        color: #ffffff;
     }
     .mov-card {
-        background-color: #ffffff;
-        border: 1px solid #e0e0e0;
+        background-color: #262730;
+        border: 1px solid #3c3f4a;
         border-radius: 8px;
         padding: 10px 12px;
         margin-bottom: 8px;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .stButton > button, .stDownloadButton > button {
         min-height: 44px;
@@ -96,9 +96,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# 3. LOGIN BLINDADO
-# ==========================================
 if "autenticado" not in st.session_state:
     st.session_state.autenticado = False
     st.session_state.uid = ""
@@ -107,7 +104,7 @@ if "intentos_fallidos" not in st.session_state:
     st.session_state.bloqueado_hasta = 0.0
 
 if not st.session_state.autenticado:
-    st.markdown("<h3 style='text-align: center;'>📋 Sistema Contable<br>Congregación Hermanas Carmelitas</h3>", unsafe_allow_html=True)
+    st.markdown("<div class='titulo-login'>📋 Sistema Contable<br>Congregación Hermanas Carmelitas</div>", unsafe_allow_html=True)
     _, col_l, _ = st.columns([1, 1.5, 1])
     with col_l:
         ahora = time.time()
@@ -117,27 +114,28 @@ if not st.session_state.autenticado:
             st.stop()
 
         with st.form("login_form"):
-            uid_in = st.text_input("Usuario de Sede:", placeholder="Ej: carmelitas1")
+            uid_in = st.text_input("Usuario de Sede:", placeholder="Ej: carmelitas1 o admin_general")
             pin_in = st.text_input("Clave de Acceso:", type="password", placeholder="••••••••")
             if st.form_submit_button("🔐 Ingresar al Sistema", type="primary", use_container_width=True):
-                if not uid_in.strip() or not pin_in.strip():
+                u_clean = uid_in.strip().lower()
+                if not u_clean or not pin_in.strip():
                     st.warning("Por favor ingrese su usuario y clave.")
                 else:
                     try:
                         cn = get_conn()
                         cr = cn.cursor()
-                        cr.execute("SELECT * FROM configuracion WHERE usuario_id = %s", (uid_in.strip().lower(),))
+                        cr.execute("SELECT * FROM configuracion WHERE usuario_id = %s", (u_clean,))
                         user = cr.fetchone()
                         if user and verificar_clave(pin_in, user["clave_acceso"]):
                             if len(user["clave_acceso"]) != 64:
                                 cr.execute(
                                     "UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s",
-                                    (encriptar_clave(pin_in), uid_in.strip().lower())
+                                    (encriptar_clave(pin_in), u_clean)
                                 )
                                 cn.commit()
                             cn.close()
                             st.session_state.autenticado = True
-                            st.session_state.uid = uid_in.strip().lower()
+                            st.session_state.uid = u_clean
                             st.session_state.intentos_fallidos = 0
                             st.rerun()
                         else:
@@ -152,9 +150,6 @@ if not st.session_state.autenticado:
                         st.error("⚠️ Error de conexión con el servidor. Verifique su internet.")
     st.stop()
 
-# ==========================================
-# 4. CATÁLOGOS Y FUNCIONES AUXILIARES
-# ==========================================
 CATS_INGRESO = [
     "Ofrendas y Colectas", "Diezmos", "Donaciones", "Subsidios / Ayudas",
     "Actividades Pro-Fondos", "Transferencia / Cambio Recibido", "Otros Ingresos"
@@ -204,25 +199,18 @@ def buscar_ruta_logo():
     return None
 
 def generar_recibo_imagen(mov, cfg):
-    """Genera un comprobante limpio en PNG listo para compartir por WhatsApp desde el teléfono."""
     w, h = 600, 480
     img = PILImg.new("RGB", (w, h), color="#FFFFFF")
     draw = ImageDraw.Draw(img)
-    
-    # Encabezado marrón carmelita
     draw.rectangle([0, 0, w, 90], fill="#5D4037")
     com = cfg.get("comunidad", "Comunidad Carmelitas").upper()
     draw.text((25, 22), "CONGREGACIÓN HERMANAS CARMELITAS", fill="#FFFFFF")
     draw.text((25, 50), com[:45], fill="#F5E6D3")
-    
-    # Título y número de recibo
     tipo_txt = "COMPROBANTE DE INGRESO" if mov["tipo"] == "Ingreso" else "COMPROBANTE DE EGRESO"
     color_tipo = "#2E7D32" if mov["tipo"] == "Ingreso" else "#C62828"
     draw.text((25, 110), tipo_txt, fill=color_tipo)
     draw.text((430, 110), f"N° {int(mov['nro_recibo']):04d}", fill="#333333")
     draw.line([25, 140, 575, 140], fill="#CCCCCC", width=2)
-    
-    # Datos del movimiento
     y = 160
     campos = [
         ("Fecha:", mov["fecha"]),
@@ -236,12 +224,9 @@ def generar_recibo_imagen(mov, cfg):
         draw.text((25, y), etiqueta, fill="#666666")
         draw.text((150, y), str(val), fill="#111111")
         y += 36
-        
-    # Pie y firma
     draw.line([160, 405, 440, 405], fill="#333333", width=1)
     draw.text((200, 415), cfg.get("responsable", "Ecónoma de Comunidad"), fill="#333333")
     draw.text((215, 438), f"C.I.: {cfg.get('cedula', '')}", fill="#666666")
-    
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
@@ -259,3 +244,297 @@ def generar_excel_bytes(rows, cfg):
         p_im = PILImg.open(ruta_logo)
         w_o, h_o = p_im.size
         buf_img = io.BytesIO()
+        p_im.crop((0, int(h_o*0.04), int(w_o*0.95), h_o)).save(buf_img, format="PNG")
+        buf_img.seek(0)
+        img = XLImage(buf_img)
+        escala = 115 / img.height
+        img.width = int(img.width*escala)
+        img.height = 115
+        for r_i in range(1, 5):
+            ws.row_dimensions[r_i].height = 24
+        ws.add_image(img, "D1")
+    ws.merge_cells("A5:H5")
+    ws["A5"] = f"LIBRO DIARIO DE CONTABILIDAD - {com.upper()}"
+    ws["A5"].font = Font(bold=True, size=13, color="5D4037")
+    ws["A5"].alignment = Alignment(horizontal="center")
+    ws.append([])
+    uid = st.session_state.uid
+if "tasa_bcv" not in st.session_state:
+    st.session_state.tasa_bcv = obtener_tasa_bcv()
+t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if st.session_state.tasa_bcv else "Sin red"
+
+# ==========================================
+# 5. PANEL MADRE GENERAL / ECÓNOMA GENERAL
+# ==========================================
+if uid == "admin_general":
+    c_h1, c_h2 = st.columns([4, 1])
+    c_h1.markdown("### 👑 ADMINISTRACIÓN GENERAL (16 COMUNIDADES)")
+    if c_h2.button("🚪 Salir", use_container_width=True):
+        st.session_state.autenticado = False
+        st.session_state.uid = ""
+        st.rerun()
+
+    sedes, todos_movs = cargar_consolidado_general()
+    totales_globales = {c: 0.0 for c in CUENTAS}
+    resumen_sedes = {}
+
+    for s in sedes:
+        resumen_sedes[s["usuario_id"]] = {
+            "Usuario": s["usuario_id"],
+            "Comunidad": s["comunidad"],
+            "Ecónoma": s["responsable"],
+            "Caja Efectivo (Bs.)": 0.0,
+            "Banco (Bs.)": 0.0,
+            "Caja Divisas ($)": 0.0
+        }
+
+    for m in todos_movs:
+        u_m = m["usuario_id"]
+        cta = m["cuenta"]
+        val = float(m["monto"]) if m["tipo"] == "Ingreso" else -float(m["monto"])
+        if cta in totales_globales:
+            totales_globales[cta] += val
+        if u_m in resumen_sedes and cta in resumen_sedes[u_m]:
+            resumen_sedes[u_m][cta] += val
+
+    st.markdown(f"""
+    <div class="saldo-grid">
+        <div class="saldo-card" style="border-left-color: #2E7D32;">
+            <div class="saldo-titulo">💵 Total Efectivo Congregación</div>
+            <div class="saldo-valor">{formatear_moneda(totales_globales["Caja Efectivo (Bs.)"], "Bs.")}</div>
+        </div>
+        <div class="saldo-card" style="border-left-color: #1565C0;">
+            <div class="saldo-titulo">🏦 Total Bancos Congregación</div>
+            <div class="saldo-valor">{formatear_moneda(totales_globales["Banco (Bs.)"], "Bs.")}</div>
+        </div>
+        <div class="saldo-card" style="border-left-color: #EF6C00;">
+            <div class="saldo-titulo">💲 Total Divisas Congregación</div>
+            <div class="saldo-valor">{formatear_moneda(totales_globales["Caja Divisas ($)"], "$")}</div>
+        </div>
+        <div class="saldo-card" style="border-left-color: #5D4037;">
+            <div class="saldo-titulo">🏛️ Tasa BCV</div>
+            <div class="saldo-valor">{t_str}</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    if st.button("🔄 Actualizar Datos Globales", use_container_width=True):
+        st.cache_data.clear()
+        st.session_state.tasa_bcv = obtener_tasa_bcv()
+        st.rerun()
+
+    t_adm1, t_adm2, t_adm3 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes"])
+
+    with t_adm1:
+        if resumen_sedes:
+            filas_df = []
+            for d in resumen_sedes.values():
+                filas_df.append({
+                    "Usuario": d["Usuario"],
+                    "Comunidad": d["Comunidad"],
+                    "Ecónoma": d["Ecónoma"],
+                    "Caja (Bs.)": formatear_moneda(d["Caja Efectivo (Bs.)"], "Bs."),
+                    "Banco (Bs.)": formatear_moneda(d["Banco (Bs.)"], "Bs."),
+                    "Divisas ($)": formatear_moneda(d["Caja Divisas ($)"], "$")
+                })
+            st.dataframe(pd.DataFrame(filas_df), use_container_width=True, hide_index=True)
+        else:
+            st.info("No hay sedes registradas aún.")
+
+    with t_adm2:
+        if sedes:
+            mapa_sedes = {f"{s['comunidad']} ({s['usuario_id']})": s for s in sedes}
+            sede_sel = mapa_sedes[st.selectbox("Seleccione la comunidad a revisar:", list(mapa_sedes.keys()))]
+            movs_sede = [m for m in todos_movs if m["usuario_id"] == sede_sel["usuario_id"]]
+            movs_sede_ord = sorted(movs_sede, key=lambda x: (clave_orden_fecha(x["fecha"]), x["id"]), reverse=True)
+            st.download_button(
+                f"📥 Descargar Excel Oficial de {sede_sel['comunidad']}",
+                data=generar_excel_bytes(list(reversed(movs_sede_ord)), sede_sel),
+                file_name=f"Auditoria_{sede_sel['usuario_id']}_{ahora_ve().strftime('%d_%m_%Y')}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                type="primary",
+                use_container_width=True
+            )
+            for m in movs_sede_ord[:30]:
+                color_m = "#2E7D32" if m["tipo"] == "Ingreso" else "#C62828"
+                signo_m = "+" if m["tipo"] == "Ingreso" else "-"
+                st.markdown(f"""
+                <div class="mov-card">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="font-weight:700; color:#fff;">#{int(m['nro_recibo']):04d} · {m['categoria']}</span>
+                        <span style="font-weight:700; color:{color_m};">{signo_m}{formatear_moneda(m['monto'], m['cuenta'])}</span>
+                    </div>
+                    <div style="color:#ccc; font-size:0.88rem;">{m['descripcion']}</div>
+                    <div style="color:#888; font-size:0.78rem;">📅 {m['fecha']} | 🏦 {m['cuenta']}</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+    with t_adm3:
+        st.markdown("#### Registrar Nueva Comunidad o Restablecer Clave")
+        with st.form("form_nueva_sede"):
+            u_nuevo = st.text_input("ID de Usuario (ej: carmelitas2 hasta carmelitas16):").strip().lower()
+            c_nueva = st.text_input("Nombre de la Comunidad (ej: Comunidad Carmelitas Cumaná):")
+            r_nueva = st.text_input("Nombre de la Ecónoma:")
+            ced_nueva = st.text_input("Cédula:")
+            p_nueva = st.text_input("Clave de Acceso Inicial:", type="password")
+            if st.form_submit_button("💾 Guardar / Actualizar Sede", type="primary", use_container_width=True):
+                if not u_nuevo or not c_nueva or not p_nueva:
+                    st.warning("Complete al menos Usuario, Comunidad y Clave.")
+                else:
+                    cn = get_conn()
+                    cr = cn.cursor()
+                    cr.execute("SELECT usuario_id FROM configuracion WHERE usuario_id = %s", (u_nuevo,))
+                    existe = cr.fetchone()
+                    if existe:
+                        cr.execute(
+                            "UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s, clave_acceso=%s WHERE usuario_id=%s",
+                            (c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), encriptar_clave(p_nueva), u_nuevo)
+                        )
+                        msg = f"✅ Datos y clave actualizados para {u_nuevo}."
+                    else:
+                        cr.execute(
+                            "INSERT INTO configuracion (usuario_id, comunidad, responsable, cedula, clave_acceso) VALUES (%s,%s,%s,%s,%s)",
+                            (u_nuevo, c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), encriptar_clave(p_nueva))
+                        )
+                        msg = f"✅ Nueva sede {u_nuevo} creada correctamente."
+                    cn.commit()
+                    cn.close()
+                    st.cache_data.clear()
+                    st.success(msg)
+                    st.rerun()
+    st.stop()
+
+# ==========================================
+# 6. PANEL INDIVIDUAL DE CADA COMUNIDAD
+# ==========================================
+cfg, movs = cargar_datos_sede(uid)
+movs_ord = sorted(movs, key=lambda x: (clave_orden_fecha(x["fecha"]), x["id"]), reverse=True)
+
+saldos = {c: 0.0 for c in CUENTAS}
+for m in movs:
+    if m["cuenta"] in saldos:
+        saldos[m["cuenta"]] += float(m["monto"]) if m["tipo"] == "Ingreso" else -float(m["monto"])
+
+c_h1, c_h2 = st.columns([4, 1])
+c_h1.markdown(f"### 📋 {cfg['comunidad'].upper()}")
+if c_h2.button("🚪 Salir", use_container_width=True):
+    st.session_state.autenticado = False
+    st.session_state.uid = ""
+    st.rerun()
+
+st.markdown(f"""
+<div class="saldo-grid">
+    <div class="saldo-card" style="border-left-color: #2E7D32;">
+        <div class="saldo-titulo">💵 Caja Efectivo</div>
+        <div class="saldo-valor">{formatear_moneda(saldos["Caja Efectivo (Bs.)"], "Bs.")}</div>
+    </div>
+    <div class="saldo-card" style="border-left-color: #1565C0;">
+        <div class="saldo-titulo">🏦 Banco (Bs.)</div>
+        <div class="saldo-valor">{formatear_moneda(saldos["Banco (Bs.)"], "Bs.")}</div>
+    </div>
+    <div class="saldo-card" style="border-left-color: #EF6C00;">
+        <div class="saldo-titulo">💲 Caja Divisas</div>
+        <div class="saldo-valor">{formatear_moneda(saldos["Caja Divisas ($)"], "$")}</div>
+    </div>
+    <div class="saldo-card" style="border-left-color: #5D4037;">
+        <div class="saldo-titulo">🏛️ Tasa BCV</div>
+        <div class="saldo-valor">{t_str}</div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+if st.button("🔄 Actualizar Saldos y Tasa BCV", use_container_width=True):
+    st.cache_data.clear()
+    st.session_state.tasa_bcv = obtener_tasa_bcv()
+    st.rerun()
+
+st.divider()
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "⚙️ Configuración"
+])
+
+with tab1:
+    cf1, cf2 = st.columns(2)
+    tipo_n = cf1.selectbox("Tipo de Movimiento:", ["Ingreso", "Egreso"])
+    cuenta_n = cf1.selectbox("Cuenta / Caja:", CUENTAS)
+    cat_n = cf1.selectbox("Categoría:", CATS_INGRESO if tipo_n == "Ingreso" else CATS_EGRESO)
+    fecha_n = cf2.text_input("Fecha (DD/MM/AAAA HH:MM):", value=ahora_ve().strftime("%d/%m/%Y %H:%M"))
+    ref_n = cf2.text_input("N° Factura / Referencia:")
+    monto_n = cf2.number_input("Monto:", min_value=0.0, step=1.0, format="%.2f")
+    desc_n = st.text_input("Descripción / Beneficiario / Donante:")
+    if st.button("💾 Guardar Movimiento", type="primary", use_container_width=True):
+
+  
+        if monto_n <= 0 or not desc_n.strip():
+            st.warning('Ingrese un monto mayor a 0 y una descripcion.')
+        else:
+            cn = get_conn(); cr = cn.cursor()
+            cr.execute('SELECT MAX(nro_recibo) AS mx FROM movimientos WHERE usuario_id = %s AND tipo = %s', (uid, tipo_n))
+            nro = (cr.fetchone()['mx'] or 0) + 1
+            cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)', (uid, fecha_n.strip(), tipo_n, cat_n, desc_n.strip(), monto_n, cuenta_n, nro, ref_n.strip()))
+            cn.commit(); cn.close(); st.cache_data.clear(); st.success(f'Guardado con Recibo N {nro:04d}'); st.rerun()
+
+with tab2:
+    ct1, ct2 = st.columns(2)
+    c_orig = ct1.selectbox('Cuenta Origen (Sale):', CUENTAS, index=2)
+    m_sale = ct1.number_input('Monto SALE:', min_value=0.0, step=1.0, format='%.2f')
+    c_dest = ct2.selectbox('Cuenta Destino (Entra):', CUENTAS, index=0)
+    sug = round(m_sale * st.session_state.tasa_bcv, 2) if (st.session_state.tasa_bcv > 0 and '$' in c_orig and 'Bs.' in c_dest) else (round(m_sale / st.session_state.tasa_bcv, 2) if (st.session_state.tasa_bcv > 0 and 'Bs.' in c_orig and '$' in c_dest) else m_sale)
+    m_entra = ct2.number_input('Monto ENTRA:', value=float(sug), min_value=0.0, step=1.0, format='%.2f')
+    nota_tr = st.text_input('Nota / Tasa:', value=f'Tasa BCV: {st.session_state.tasa_bcv:.2f}' if st.session_state.tasa_bcv else '')
+    if st.button('Registrar Cambio / Traspaso', type='primary', use_container_width=True):
+        if c_orig == c_dest or m_sale <= 0 or m_entra <= 0:
+            st.warning('Verifique cuentas y montos.')
+        else:
+            fh = ahora_ve().strftime('%d/%m/%Y %H:%M'); cn = get_conn(); cr = cn.cursor()
+            cr.execute('SELECT MAX(nro_recibo) AS mx FROM movimientos WHERE usuario_id=%s AND tipo=\'Egreso\'', (uid,)); ne = (cr.fetchone()['mx'] or 0) + 1
+            cr.execute('SELECT MAX(nro_recibo) AS mx FROM movimientos WHERE usuario_id=%s AND tipo=\'Ingreso\'', (uid,)); ni = (cr.fetchone()['mx'] or 0) + 1
+            cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,\'Egreso\',\'Transferencia / Cambio Enviado\',%s,%s,%s,%s,%s)', (uid, fh, f'Traspaso a {c_dest} ({nota_tr})', m_sale, c_orig, ne, nota_tr))
+            cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,\'Ingreso\',\'Transferencia / Cambio Recibido\',%s,%s,%s,%s,%s)', (uid, fh, f'Traspaso desde {c_orig} ({nota_tr})', m_entra, c_dest, ni, nota_tr))
+            cn.commit(); cn.close(); st.cache_data.clear(); st.success('Operacion registrada!'); st.rerun()
+
+with tab3:
+    busq = st.text_input('Buscar (Fecha, Ref o Detalle):')
+    filtrados = [m for m in movs_ord if not busq or busq.lower() in f'{m["fecha"]} {m["referencia"]} {m["descripcion"]} {m["categoria"]}'.lower()]
+    if filtrados:
+        vista_tabla = st.toggle('Ver como tabla completa (escritorio)', value=False)
+        if vista_tabla:
+            df_show = pd.DataFrame([{'Recibo': f'{int(m["nro_recibo"]):04d}', 'Fecha': m['fecha'], 'Cuenta': m['cuenta'], 'Ref': m['referencia'] or '-', 'Tipo': m['tipo'], 'Categoria': m['categoria'], 'Detalle': m['descripcion'], 'Monto': f'{"+" if m["tipo"]=="Ingreso" else "-"}{formatear_moneda(m["monto"], m["cuenta"])}'} for m in filtrados])
+            st.dataframe(df_show, use_container_width=True, hide_index=True)
+        else:
+            for m in filtrados[:25]:
+                color_m = '#2E7D32' if m['tipo'] == 'Ingreso' else '#C62828'
+                signo_m = '+' if m['tipo'] == 'Ingreso' else '-'
+                st.markdown(f'<div class="mov-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:700;color:#fff;">#{int(m["nro_recibo"]):04d} - {m["categoria"]}</span><span style="font-weight:700;color:{color_m};">{signo_m}{formatear_moneda(m["monto"], m["cuenta"])}</span></div><div style="color:#ccc;font-size:0.88rem;">{m["descripcion"]}</div><div style="color:#888;font-size:0.78rem;">{m["fecha"]} | {m["cuenta"]} | Ref: {m["referencia"] or "-"}</div></div>', unsafe_allow_html=True)
+        st.divider()
+        opciones = {f'Recibo #{int(m["nro_recibo"]):04d} | {m["fecha"]} | {m["descripcion"][:25]} ({formatear_moneda(m["monto"], m["cuenta"])})': m for m in filtrados}
+        mov_sel = opciones[st.selectbox('Seleccionar movimiento:', list(opciones.keys()))]
+        c_acc1, c_acc2 = st.columns(2)
+        with c_acc1:
+            st.download_button('Descargar Recibo (Imagen WhatsApp)', data=generar_recibo_imagen(mov_sel, cfg), file_name=f'Recibo_{int(mov_sel["nro_recibo"]):04d}_{uid}.png', mime='image/png', use_container_width=True)
+        with c_acc2:
+            if st.button('Eliminar Movimiento', use_container_width=True):
+                cn = get_conn(); cr = cn.cursor(); cr.execute('DELETE FROM movimientos WHERE id = %s AND usuario_id = %s', (mov_sel['id'], uid)); cn.commit(); cn.close(); st.cache_data.clear(); st.rerun()
+    else:
+        st.info('Sin movimientos registrados.')
+
+with tab4:
+    st.download_button('Descargar Libro Diario en Excel (.xlsx)', data=generar_excel_bytes(list(reversed(movs_ord)), cfg), file_name=f'Libro_Carmelitas_{uid}_{ahora_ve().strftime("%d_%m_%Y")}.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', type='primary', use_container_width=True)
+
+with tab5:
+    with st.form('cfg_form'):
+        n_com = st.text_input('Comunidad:', value=cfg.get('comunidad', ''))
+        n_res = st.text_input('Responsable:', value=cfg.get('responsable', ''))
+        n_ced = st.text_input('Cedula:', value=cfg.get('cedula', ''))
+        st.divider()
+        nueva_clave = st.text_input('Nueva Clave (dejar en blanco para no cambiar):', type='password')
+        conf_clave = st.text_input('Confirmar Nueva Clave:', type='password')
+        if st.form_submit_button('Guardar Cambios', type='primary', use_container_width=True):
+            cn = get_conn(); cr = cn.cursor()
+            if nueva_clave.strip():
+                if nueva_clave.strip() != conf_clave.strip():
+                    st.error('Las claves no coinciden.'); cn.close(); st.stop()
+                cr.execute('UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s, clave_acceso=%s WHERE usuario_id=%s', (n_com.strip(), n_res.strip(), n_ced.strip(), encriptar_clave(nueva_clave), uid))
+            else:
+                cr.execute('UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s WHERE usuario_id=%s', (n_com.strip(), n_res.strip(), n_ced.strip(), uid))
+            cn.commit(); cn.close(); st.cache_data.clear(); st.success('Actualizado!'); st.rerun()
