@@ -266,6 +266,9 @@ t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", "
 # ==========================================
 # 5. PANEL MADRE GENERAL / ECÓNOMA GENERAL
 # ==========================================
+uid = st.session_state.uid
+if "tasa_bcv" not in st.session_state: st.session_state.tasa_bcv = obtener_tasa_bcv()
+t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") if st.session_state.tasa_bcv else "Sin red"
 if uid == "admin_general":
     c_h1, c_h2 = st.columns([4, 1])
     c_h1.markdown("### 👑 ADMINISTRACIÓN GENERAL (16 COMUNIDADES)")
