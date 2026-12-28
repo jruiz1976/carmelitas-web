@@ -347,7 +347,9 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
         nc1 = st.text_input("Nueva Clave Personal (mín. 4 caracteres):", type="password")
         nc2 = st.text_input("Confirmar Nueva Clave:", type="password")
         if st.form_submit_button("✅ Guardar y Entrar", type="primary", use_container_width=True):
+            cn_v = get_conn(); cr_v = cn_v.cursor(); cr_v.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", (uid,)); rv = cr_v.fetchone(); cn_v.close()
             if len(nc1.strip()) < 4 or nc1.strip() != nc2.strip(): st.error("❌ Las claves no coinciden o son muy cortas.")
+            elif rv and verificar_clave(nc1, rv["clave_acceso"]): st.error("❌ La nueva clave debe ser diferente a la clave temporal.")
             else:
                 cn = get_conn(); cr = cn.cursor()
                 cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(nc1), uid))
