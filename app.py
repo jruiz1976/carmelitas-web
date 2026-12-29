@@ -647,14 +647,15 @@ tab1, tab2, tab3, tab4, tab_g, tab5 = st.tabs([
 ])
 
 with tab1:
+    rk = st.session_state.get("reg_k", 0)
     cf1, cf2 = st.columns(2)
     tipo_n = cf1.selectbox("Tipo de Movimiento:", ["Ingreso", "Egreso"])
     cuenta_n = cf1.selectbox("Cuenta / Caja:", CUENTAS)
     cat_n = cf1.selectbox("Categoría:", CATS_INGRESO if tipo_n == "Ingreso" else CATS_EGRESO)
     fecha_n = cf2.text_input("Fecha (DD/MM/AAAA HH:MM):", value=ahora_ve().strftime("%d/%m/%Y %H:%M"))
-    ref_n = cf2.text_input("N° Factura / Referencia:", key="in_ref")
+    ref_n = cf2.text_input("N° Factura / Referencia:", key=f"in_ref_{rk}")
     monto_n = cf2.number_input("Monto:", min_value=0.0, step=1.0, format="%.2f", key="in_monto")
-    desc_n = st.text_input("Descripción / Beneficiario / Donante:", key="in_desc")
+    desc_n = st.text_input("Descripción / Beneficiario / Donante:", key=f"in_desc_{rk}")
     if st.button("💾 Guardar Movimiento", type="primary", use_container_width=True):
 
   
@@ -674,6 +675,7 @@ with tab1:
             cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)', (uid, fecha_n.strip(), tipo_n, cat_n, desc_n.strip(), monto_n, cuenta_n, nro, ref_n.strip()))
             cn.commit(); cn.close(); st.cache_data.clear(); st.session_state["msg_sede"] = f"✅ Guardado con Recibo N° {nro:04d}"
             for k in ("in_ref", "in_monto", "in_desc"): st.session_state.pop(k, None)
+            st.session_state["reg_k"] = rk + 1
             st.rerun()
 
 with tab2:
