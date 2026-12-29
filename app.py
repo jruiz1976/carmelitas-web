@@ -580,7 +580,7 @@ if uid == "admin_general":
                 ms = [m for m in movs_ex_adm if m["usuario_id"]==s["usuario_id"]]
                 sal = {k: sum(float(m["monto"]) if m["tipo"]=="Ingreso" else -float(m["monto"]) for m in ms if m["cuenta"]==k) for k in tot_ex}
                 for k in tot_ex: tot_ex[k] += sal[k]
-                filas_ex.append({"Usuario":s["usuario_id"],"Comunidad":s["comunidad"],"Ecónoma":s["economa"],**sal})
+                filas_ex.append({"Usuario":s["usuario_id"],"Comunidad":s["comunidad"],"Ecónoma":(s.get("economa") or s.get("encargada") or s.get("responsable") or ""),**sal})
             st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, movs_ex_adm, filas_ex, tot_ex), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
