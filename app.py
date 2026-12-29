@@ -642,8 +642,8 @@ if st.button("🔄 Actualizar Saldos y Tasa BCV", use_container_width=True):
 st.divider()
 if "msg_sede" in st.session_state:
     st.toast(st.session_state.pop("msg_sede"), icon="✅")
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "⚙️ Configuración"
+tab1, tab2, tab3, tab4, tab_g, tab5 = st.tabs([
+    "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "📈 Gráficos", "⚙️ Configuración"
 ])
 
 with tab1:
