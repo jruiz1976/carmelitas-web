@@ -119,8 +119,9 @@ if not st.session_state.autenticado:
             restante = int(st.session_state.bloqueado_hasta - ahora)
             st.error(f"⏳ Demasiados intentos fallidos. Espere {restante} segundos.")
             st.stop()
+    st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
 
-        with st.form("login_form"):
+    with st.form("login_form"):
             uid_in = st.text_input("Usuario de Sede:", placeholder="Ej: carmelitas1 o admin_general")
             pin_in = st.text_input("Clave de Acceso:", type="password", placeholder="••••••••")
             if st.form_submit_button("🔐 Ingresar al Sistema", type="primary", use_container_width=True):
@@ -512,6 +513,7 @@ if uid == "admin_general":
                         cn_d.commit(); cn_d.close(); st.cache_data.clear()
                         st.session_state["msg_admin"] = f"✅ Comunidad {u_del} eliminada del sistema."; st.rerun()
 
+    st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
     with t_adm4:
         st.markdown("#### Cambiar Clave de Administración General")
         with st.form("f_adm_clave"):
