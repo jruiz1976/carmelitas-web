@@ -581,6 +581,8 @@ if st.button("🔄 Actualizar Saldos y Tasa BCV", use_container_width=True):
     st.rerun()
 
 st.divider()
+if "msg_sede" in st.session_state:
+    st.toast(st.session_state.pop("msg_sede"), icon="✅")
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "⚙️ Configuración"
 ])
@@ -591,9 +593,9 @@ with tab1:
     cuenta_n = cf1.selectbox("Cuenta / Caja:", CUENTAS)
     cat_n = cf1.selectbox("Categoría:", CATS_INGRESO if tipo_n == "Ingreso" else CATS_EGRESO)
     fecha_n = cf2.text_input("Fecha (DD/MM/AAAA HH:MM):", value=ahora_ve().strftime("%d/%m/%Y %H:%M"))
-    ref_n = cf2.text_input("N° Factura / Referencia:")
-    monto_n = cf2.number_input("Monto:", min_value=0.0, step=1.0, format="%.2f")
-    desc_n = st.text_input("Descripción / Beneficiario / Donante:")
+    ref_n = cf2.text_input("N° Factura / Referencia:", key="in_ref")
+    monto_n = cf2.number_input("Monto:", min_value=0.0, step=1.0, format="%.2f", key="in_monto")
+    desc_n = st.text_input("Descripción / Beneficiario / Donante:", key="in_desc")
     if st.button("💾 Guardar Movimiento", type="primary", use_container_width=True):
 
   
@@ -604,12 +606,14 @@ with tab1:
             cr.execute('SELECT MAX(nro_recibo) AS mx FROM movimientos WHERE usuario_id = %s AND tipo = %s', (uid, tipo_n))
             nro = (cr.fetchone()['mx'] or 0) + 1
             cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)', (uid, fecha_n.strip(), tipo_n, cat_n, desc_n.strip(), monto_n, cuenta_n, nro, ref_n.strip()))
-            cn.commit(); cn.close(); st.cache_data.clear(); st.success(f'Guardado con Recibo N {nro:04d}'); st.rerun()
+            cn.commit(); cn.close(); st.cache_data.clear(); st.session_state["msg_sede"] = f"✅ Guardado con Recibo N° {nro:04d}"
+            for k in ("in_ref", "in_monto", "in_desc"): st.session_state.pop(k, None)
+            st.rerun()
 
 with tab2:
     ct1, ct2 = st.columns(2)
     c_orig = ct1.selectbox('Cuenta Origen (Sale):', CUENTAS, index=2)
-    m_sale = ct1.number_input('Monto SALE:', min_value=0.0, step=1.0, format='%.2f')
+    m_sale = ct1.number_input('Monto SALE:', min_value=0.0, step=1.0, format='%.2f', key='tr_sale')
     c_dest = ct2.selectbox('Cuenta Destino (Entra):', CUENTAS, index=0)
     sug = round(m_sale * st.session_state.tasa_bcv, 2) if (st.session_state.tasa_bcv > 0 and '$' in c_orig and 'Bs.' in c_dest) else (round(m_sale / st.session_state.tasa_bcv, 2) if (st.session_state.tasa_bcv > 0 and 'Bs.' in c_orig and '$' in c_dest) else m_sale)
     m_entra = ct2.number_input('Monto ENTRA:', value=float(sug), min_value=0.0, step=1.0, format='%.2f')
@@ -623,7 +627,9 @@ with tab2:
             cr.execute('SELECT MAX(nro_recibo) AS mx FROM movimientos WHERE usuario_id=%s AND tipo=\'Ingreso\'', (uid,)); ni = (cr.fetchone()['mx'] or 0) + 1
             cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,\'Egreso\',\'Transferencia / Cambio Enviado\',%s,%s,%s,%s,%s)', (uid, fh, f'Traspaso a {c_dest} ({nota_tr})', m_sale, c_orig, ne, nota_tr))
             cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,\'Ingreso\',\'Transferencia / Cambio Recibido\',%s,%s,%s,%s,%s)', (uid, fh, f'Traspaso desde {c_orig} ({nota_tr})', m_entra, c_dest, ni, nota_tr))
-            cn.commit(); cn.close(); st.cache_data.clear(); st.success('Operacion registrada!'); st.rerun()
+            cn.commit(); cn.close(); st.cache_data.clear(); st.session_state["msg_sede"] = "✅ Cambio / Traspaso registrado con éxito."
+            st.session_state.pop('tr_sale', None)
+            st.rerun()
 
 with tab3:
     busq = st.text_input('Buscar (Fecha, Ref o Detalle):')
