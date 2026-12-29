@@ -36,7 +36,7 @@ def get_conn():
     return psycopg2.connect(
         st.secrets["DATABASE_URL"],
         cursor_factory=RealDictCursor,
-        connect_timeout=10
+        connect_timeout=25
     )
 
 st.markdown("""
@@ -153,8 +153,8 @@ if not st.session_state.autenticado:
                                 st.error("🔒 Acceso bloqueado por 2 minutos por seguridad.")
                             else:
                                 st.error(f"❌ Usuario o clave incorrecta (Intento {st.session_state.intentos_fallidos}/5).")
-                    except Exception:
-                        st.error("⚠️ Error de conexión con el servidor. Verifique su internet.")
+                    except Exception as e:
+                        st.error(f"⚠️ Error de conexión: {e}")
     st.stop()
 
 CATS_INGRESO = [
@@ -180,7 +180,7 @@ def clave_orden_fecha(fecha_txt):
         p = fecha_txt.strip().split(" ")
         d, m, a = p[0].split("/")
         return f"{a}-{m.zfill(2)}-{d.zfill(2)} {p[1] if len(p)>1 else '00:00'}"
-    except Exception:
+    except Exception as e:
         return fecha_txt
 
 @st.cache_data(ttl=1800)
@@ -195,7 +195,7 @@ def obtener_tasa_bcv():
             v = float(d.get("promedio") or d.get("venta") or 0)
             if v > 0:
                 return v
-    except Exception:
+    except Exception as e:
         pass
     return 0.0
 
