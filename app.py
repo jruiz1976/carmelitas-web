@@ -482,7 +482,7 @@ if uid == "admin_general":
                         rows_a.append({"Comunidad": f["Comunidad"], "Saldo": v_tot, "Etiqueta": {lbl}})
                 if rows_a:
                     if est_adm == "Barras con Etiquetas":
-                        ch_a = alt.Chart(pd.DataFrame(rows_a)).mark_bar(cornerRadiusEnd=6, height=28, color="#6D4C41").encode(x=alt.X("Saldo:Q", title="Saldo"), y=alt.Y("Comunidad:N", sort="-x", title=None), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=max(160, len(rows_a)*48))
+                        ch_a = alt.Chart(pd.DataFrame(rows_a)).mark_bar(cornerRadiusTopLeft=6, cornerRadiusTopRight=6, width=48, color="#6D4C41").encode(x=alt.X("Comunidad:N", sort="-y", title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("Saldo:Q", title="Saldo"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
                         st.altair_chart(ch_a, use_container_width=True)
                     else:
                         pie = alt.Chart(pd.DataFrame(rows_a)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("Saldo:Q"), color=alt.Color("Comunidad:N"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
