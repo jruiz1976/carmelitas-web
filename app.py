@@ -666,7 +666,7 @@ if uid == "admin_general":
     mes_c = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
     if cc2.button("🔒 Cerrar Mes", use_container_width=True):
         cn = get_conn(); cr = cn.cursor()
-        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (st.session_state.get("uid_aud", uid), mes_c.strip(), st.session_state.get("usuario", uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
+        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (st.session_state.get("uid_aud", uid), mes_c.strip(), st.session_state.get('usuario', uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
         cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado."); st.rerun()
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s ORDER BY mes_anio DESC", (uid,)); mc_list = cr.fetchall(); cn.close()
     if mc_list: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mc_list))
@@ -946,7 +946,7 @@ with tab_g:
             st.altair_chart(ch, use_container_width=True)
             cats_u = sorted(list(set(m["categoria"] for m in m_f)))
             items_p = [(cat, sum(float(m["monto"]) for m in m_f if m["categoria"]==cat), "#1565C0") for cat in cats_u]
-            png_s = generar_imagen_grafico(f"Resumen Visual - {st.session_state.get("usuario", uid)}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p, tip_g)
+            png_s = generar_imagen_grafico(f"Resumen Visual - {st.session_state.get('usuario', uid)}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p, tip_g)
             st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_s, file_name=f"Grafico_{uid}.png", mime="image/png")
         else:
             st.info("No hay movimientos registrados para este filtro todavía.")
