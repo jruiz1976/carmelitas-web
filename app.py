@@ -703,19 +703,38 @@ with tab4:
     st.markdown("#### 📘 Libro Diario General")
     st.download_button("📥 Descargar Libro Diario Completo en Excel (.xlsx)", data=generar_excel_bytes(list(reversed(movs_ord)), cfg), file_name=f"Libro_Carmelitas_{uid}_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
     st.divider()
-    st.markdown("#### 📅 Generación de Reporte Mensual (Cierre Contable)")
-    meses_n = ["01 - Enero", "02 - Febrero", "03 - Marzo", "04 - Abril", "05 - Mayo", "06 - Junio", "07 - Julio", "08 - Agosto", "09 - Septiembre", "10 - Octubre", "11 - Noviembre", "12 - Diciembre"]
-    cc1, cc2, cc3 = st.columns(3)
-    mes_sel = cc1.selectbox("Mes:", meses_n, index=ahora_ve().month - 1)
-    anio_sel = cc2.selectbox("Año:", [str(a) for a in range(2025, 2041)], index=max(0, ahora_ve().year - 2025))
-    cta_cierre = cc3.selectbox("Cuenta / Caja:", ["Todas las Cuentas"] + CUENTAS)
-    num_mes = mes_sel[:2]
-    movs_cierre = [m for m in reversed(movs_ord) if len(m["fecha"]) >= 10 and m["fecha"][3:5] == num_mes and m["fecha"][6:10] == anio_sel and (cta_cierre == "Todas las Cuentas" or m["cuenta"] == cta_cierre)]
-    if movs_cierre:
-        st.success(f"✅ Se encontraron **{len(movs_cierre)} movimiento(s)** en **{mes_sel}** de **{anio_sel}** ({cta_cierre}).")
-        st.download_button(f"📑 Descargar Cierre Mensual ({mes_sel} {anio_sel})", data=generar_excel_bytes(movs_cierre, cfg), file_name=f"Cierre_{num_mes}_{anio_sel}_{uid}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
+    st.markdown("#### 📅 Generación de Reporte (Cierre Contable)")
+    modo_cierre = st.radio("Modalidad de Cierre:", ["Mensual", "Por Rango de Fechas (Desde / Hasta)"], horizontal=True)
+    if modo_cierre == "Mensual":
+        meses_n = ["01 - Enero", "02 - Febrero", "03 - Marzo", "04 - Abril", "05 - Mayo", "06 - Junio", "07 - Julio", "08 - Agosto", "09 - Septiembre", "10 - Octubre", "11 - Noviembre", "12 - Diciembre"]
+        cc1, cc2, cc3 = st.columns(3)
+        mes_sel = cc1.selectbox("Mes:", meses_n, index=ahora_ve().month - 1)
+        anio_sel = cc2.selectbox("Año:", [str(a) for a in range(2025, 2041)], index=max(0, ahora_ve().year - 2025))
+        cta_cierre = cc3.selectbox("Cuenta / Caja:", ["Todas las Cuentas"] + CUENTAS, key="cta_cm")
+        num_mes = mes_sel[:2]
+        movs_cierre = [m for m in reversed(movs_ord) if len(m["fecha"]) >= 10 and m["fecha"][3:5] == num_mes and m["fecha"][6:10] == anio_sel and (cta_cierre == "Todas las Cuentas" or m["cuenta"] == cta_cierre)]
+        etiqueta_c = f"{mes_sel} de {anio_sel}"
+        arch_c = f"Cierre_{num_mes}_{anio_sel}_{uid}.xlsx"
     else:
-        st.info(f"No hay movimientos registrados para {mes_sel} de {anio_sel} en {cta_cierre}.")
+        fr1, fr2, fr3 = st.columns(3)
+        f_desde = fr1.date_input("Desde:", value=ahora_ve().date().replace(day=1), format="DD/MM/YYYY")
+        f_hasta = fr2.date_input("Hasta:", value=ahora_ve().date(), format="DD/MM/YYYY")
+        cta_cierre = fr3.selectbox("Cuenta / Caja:", ["Todas las Cuentas"] + CUENTAS, key="cta_cr")
+        movs_cierre = []
+        for m in reversed(movs_ord):
+            try:
+                fm = datetime.strptime(m["fecha"][:10], "%d/%m/%Y").date()
+                if f_desde <= fm <= f_hasta and (cta_cierre == "Todas las Cuentas" or m["cuenta"] == cta_cierre):
+                    movs_cierre.append(m)
+            except Exception:
+                pass
+        etiqueta_c = f"{f_desde.strftime('%d/%m/%Y')} al {f_hasta.strftime('%d/%m/%Y')}"
+        arch_c = f"Cierre_{f_desde.strftime('%d%m%Y')}_al_{f_hasta.strftime('%d%m%Y')}_{uid}.xlsx"
+    if movs_cierre:
+        st.success(f"✅ Se encontraron **{len(movs_cierre)} movimiento(s)** en **{etiqueta_c}** ({cta_cierre}).")
+        st.download_button(f"📑 Descargar Cierre Contable ({etiqueta_c})", data=generar_excel_bytes(movs_cierre, cfg), file_name=arch_c, mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
+    else:
+        st.info(f"No hay movimientos registrados para {etiqueta_c} en {cta_cierre}.")
 
 with tab5:
     st.markdown("#### Datos de la Comunidad y Seguridad")
