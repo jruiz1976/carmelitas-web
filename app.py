@@ -195,33 +195,6 @@ if not st.session_state.autenticado:
         if ahora < st.session_state.bloqueado_hasta:
             restante = int(st.session_state.bloqueado_hasta - ahora)
             st.error(f"⏳ Demasiados intentos fallidos. Espere {restante} segundos.")
-            
-    st.divider()
-    st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado")
-    cc1, cc2 = st.columns([2, 1])
-    mes_c = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
-    if cc2.button("🔒 Cerrar Mes", use_container_width=True):
-        cn = get_conn(); cr = cn.cursor()
-        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_c.strip(), nombre_comunidad, ahora_ve().strftime("%d/%m/%Y %H:%M")))
-        cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado."); st.rerun()
-    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s ORDER BY mes_anio DESC", (uid,)); mc_list = cr.fetchall(); cn.close()
-    if mc_list: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mc_list))
-
-
-    st.divider()
-    st.markdown("#### 💼 Saldos por Fondo / Obra Específica")
-    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in movs_ord))):
-        si = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
-        se = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
-        st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
-    fotos_m = [m for m in movs_ord if m.get("foto_b64")]
-    if fotos_m:
-        st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
-        opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
-        sel_f = st.selectbox("Ver comprobante adjunto de:", opts_f)
-        st.image(base64.b64decode(fotos_m[opts_f.index(sel_f)]["foto_b64"]), width=380)
-
-st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
 
     _, col_c, _ = st.columns([1, 1.3, 1])
     with col_c:
@@ -685,6 +658,32 @@ if uid == "admin_general":
                         cr_d.execute("DELETE FROM configuracion WHERE usuario_id = %s", (u_del,))
                         cn_d.commit(); cn_d.close(); st.cache_data.clear()
                         st.session_state["msg_admin"] = f"✅ Comunidad {u_del} eliminada del sistema."; st.rerun()
+
+
+    st.divider()
+    st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado")
+    cc1, cc2 = st.columns([2, 1])
+    mes_c = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
+    if cc2.button("🔒 Cerrar Mes", use_container_width=True):
+        cn = get_conn(); cr = cn.cursor()
+        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_c.strip(), nombre_comunidad, ahora_ve().strftime("%d/%m/%Y %H:%M")))
+        cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado."); st.rerun()
+    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s ORDER BY mes_anio DESC", (uid,)); mc_list = cr.fetchall(); cn.close()
+    if mc_list: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mc_list))
+
+
+    st.divider()
+    st.markdown("#### 💼 Saldos por Fondo / Obra Específica")
+    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in movs_ord))):
+        si = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
+        se = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
+        st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
+    fotos_m = [m for m in movs_ord if m.get("foto_b64")]
+    if fotos_m:
+        st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
+        opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
+        sel_f = st.selectbox("Ver comprobante adjunto de:", opts_f)
+        st.image(base64.b64decode(fotos_m[opts_f.index(sel_f)]["foto_b64"]), width=380)
 
     st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
     with t_adm4:
