@@ -661,33 +661,18 @@ if uid == "admin_general":
 
 
     st.divider()
-    st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado")
-    cc1, cc2, cc3 = st.columns([2, 1, 1], vertical_alignment="bottom")
-    mes_c = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
-    if cc2.button("🔒 Cerrar Mes", use_container_width=True):
-        cn = get_conn(); cr = cn.cursor()
-        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (st.session_state.get("uid_aud", uid), mes_c.strip(), st.session_state.get('usuario', uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
-        cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado."); st.rerun()
-    if cc3.button("🔓 Reabrir Mes", use_container_width=True):
-        cn = get_conn(); cr = cn.cursor(); cr.execute("DELETE FROM meses_cerrados WHERE mes_anio=%s", (mes_c.strip(),)); cn.commit(); cn.close(); st.success(f"🔓 Mes {mes_c} reabierto para correcciones."); st.rerun()
-    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s ORDER BY mes_anio DESC", (uid,)); mc_list = cr.fetchall(); cn.close()
-    if mc_list: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mc_list))
-
-
-    st.divider()
-    st.markdown("#### 💼 Saldos por Fondo / Obra Específica")
-    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT * FROM movimientos WHERE usuario_id=%s ORDER BY id DESC", (uid,)); _mf = cr.fetchall(); cn.close()
-    if not _mf: st.info("Aún no hay movimientos asignados a fondos específicos.")
-    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in _mf))):
-        si = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
-        se = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
-        st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
-    fotos_m = [m for m in _mf if m.get("foto_b64")]
-    if fotos_m:
-        st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
-        opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
-        sel_f = st.selectbox("Ver comprobante adjunto de:", opts_f)
-        st.image(base64.b64decode(fotos_m[opts_f.index(sel_f)]["foto_b64"]), width=380)
+    st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado por Sede")
+    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT usuario_id, nombre FROM usuarios WHERE usuario_id != 'admin_general' ORDER BY usuario_id"); s_adm = cr.fetchall(); cn.close()
+    opts_s = {"admin_general": "🌐 TODAS LAS COMUNIDADES (Global)"} | {r["usuario_id"]: f"{r['nombre']} ({r['usuario_id']})" for r in s_adm}
+    cc0, cc1, cc2, cc3 = st.columns([2.2, 1.3, 1, 1], vertical_alignment="bottom")
+    sel_sc = cc0.selectbox("Comunidad:", list(opts_s.keys()), format_func=lambda k: opts_s[k], key="sel_sc_adm")
+    mes_c = cc1.text_input("Mes/Año (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
+    if cc2.button("🔒 Cerrar", use_container_width=True):
+        cn = get_conn(); cr = cn.cursor(); cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (sel_sc, mes_c.strip(), "Madre General", ahora_ve().strftime("%d/%m/%Y %H:%M"))); cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado en {opts_s[sel_sc]}."); st.rerun()
+    if cc3.button("🔓 Reabrir", use_container_width=True):
+        cn = get_conn(); cr = cn.cursor(); cr.execute("DELETE FROM meses_cerrados WHERE mes_anio=%s AND (usuario_id=%s OR %s='admin_general')", (mes_c.strip(), sel_sc, sel_sc)); cn.commit(); cn.close(); st.success(f"🔓 Mes {mes_c} reabierto en {opts_s[sel_sc]}."); st.rerun()
+    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT usuario_id, mes_anio, fecha_cierre FROM meses_cerrados ORDER BY mes_anio DESC"); mc_list = cr.fetchall(); cn.close()
+    if mc_list: st.info("🔒 **Meses cerrados activos:** " + ", ".join(f"{opts_s.get(r['usuario_id'], r['usuario_id'])}: {r['mes_anio']}" for r in mc_list))
 
     st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
     with t_adm4:
