@@ -576,7 +576,7 @@ if uid == "admin_general":
             st.session_state.setdefault("f_fin_ex", ahora_ve().strftime("%d/%m/%Y"))
             f_ini_ex = ce2.text_input("Desde (DD/MM/AAAA):", key="f_ini_ex")
             f_fin_ex = ce3.text_input("Hasta (DD/MM/AAAA):", key="f_fin_ex")
-            movs_ex_adm = todos_movs if modo_ex.startswith("🌐") else [m for m in todos_movs if clave_orden_fecha(f_ini_ex) <= clave_orden_fecha(m["fecha"]) <= clave_orden_fecha(f_fin_ex)]
+            movs_ex_adm = todos_movs if modo_ex.startswith("🌐") else [m for m in todos_movs if datetime.strptime(f_ini_ex.strip(), "%d/%m/%Y").date() <= datetime.strptime(str(m["fecha"]).split()[0], "%d/%m/%Y").date() <= datetime.strptime(f_fin_ex.strip(), "%d/%m/%Y").date()]
 
             filas_ex, tot_ex = [], {"Caja Efectivo (Bs.)":0.0, "Banco (Bs.)":0.0, "Caja Divisas ($)":0.0, "Banco Divisas ($)":0.0}
             for s in sedes:
