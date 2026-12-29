@@ -662,7 +662,7 @@ if uid == "admin_general":
 
     st.divider()
     st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado por Sede")
-    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT usuario_id, nombre FROM usuarios WHERE usuario_id != 'admin_general' ORDER BY usuario_id"); s_adm = cr.fetchall(); cn.close()
+    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT usuario_id, nombre FROM comunidades WHERE usuario_id != 'admin_general' ORDER BY usuario_id"); s_adm = cr.fetchall(); cn.close()
     opts_s = {"admin_general": "🌐 TODAS LAS COMUNIDADES (Global)"} | {r["usuario_id"]: f"{r['nombre']} ({r['usuario_id']})" for r in s_adm}
     cc0, cc1, cc2, cc3 = st.columns([2.2, 1.3, 1, 1], vertical_alignment="bottom")
     sel_sc = cc0.selectbox("Comunidad:", list(opts_s.keys()), format_func=lambda k: opts_s[k], key="sel_sc_adm")
