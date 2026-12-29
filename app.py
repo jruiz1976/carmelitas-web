@@ -34,6 +34,15 @@ def verificar_clave(clave_ingresada: str, clave_guardada: str) -> bool:
         return hashlib.sha256(ci.encode("utf-8")).hexdigest() == cg
     return ci == cg.strip()
 
+def validar_clave_bancaria(clave: str):
+    c = clave.strip()
+    if len(c) < 8: return False, "Debe tener al menos 8 caracteres."
+    if not any(x.isupper() for x in c): return False, "Debe incluir al menos una letra MAYÚSCULA."
+    if not any(x.islower() for x in c): return False, "Debe incluir al menos una letra minúscula."
+    if not any(x.isdigit() for x in c): return False, "Debe incluir al menos un número (0-9)."
+    if not any(not x.isalnum() for x in c): return False, "Debe incluir al menos un carácter especial (@, #, $, !, *, etc.)."
+    return True, ""
+
 def get_conn():
     return psycopg2.connect(
         st.secrets["DATABASE_URL"],
