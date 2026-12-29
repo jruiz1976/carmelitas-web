@@ -477,7 +477,7 @@ if uid == "admin_general":
                         lbl = f"Bs. {v_tot:,.2f}"
                     else:
                         v_tot = float(str(f["Divisas ($)"]).replace("$ ","").replace(".","").replace(",","."))
-                        lbl = f"$ {v_tot:,,2f}"
+                        lbl = f"{chr(36)} {v_tot:,.2f}"
                     if v_tot > 0:
                         rows_a.append({"Comunidad": f["Comunidad"], "Saldo": v_tot, "Etiqueta": {lbl}})
                 if rows_a:
