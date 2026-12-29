@@ -45,41 +45,33 @@ def validar_clave_bancaria(clave: str):
     return True, ""
 
 def generar_imagen_grafico(titulo, subtitulo, items):
-    img = Image.new("RGB", (900, 540), "#FFFFFF")
+    from PIL import ImageFont
+    import unicodedata
+    def limp(T): return unicodedata.normalize('NFD', str(T)).encode('ascii', 'ignore').decode('asii', 'false') if False else unicodedata.normalize('NFD', str(T)).encode('ascii', 'ignore').decode('ascii')
+    try:
+        f_t = ImageFont.load_default(size=24)
+        f_s = ImageFont.load_default(size=16)
+        f_b = ImageFont.load_default(size=18)
+    except Exception:
+        f_t = f_s = f_b = ImageFont.load_default()
+    items_o = sorted(items[:12], key=lambda x: abs(x[1]), reverse=True)
+    h = max(320, 150 + len(items_o) * 56)
+    img = Image.new("RGB", (960, h), "#FFFFFF")
     draw = ImageDraw.Draw(img)
-    draw.rectangle([0, 0, 900, 75], fill="#4CAF50" if "Ingresos" in titulo else "#5D4037")
-    draw.text((30, 18), titulo[:55], fill="#FFFFFF")
-    draw.text((30, 44), subtitulo[:75], fill="#E0E0E0")
-    if not items:
-        draw.text((30, 120), "Sin datos para graficar", fill="#333333")
+    draw.rectangle([0, 0, 960, 90], fill="#2E7D32" if "Ingresos" in titulo else "#5D4037")
+    draw.text((35, 18), limp(titulo)[:52], fill="#FFFFFF", font=f_t)
+    draw.text((35, 54), limp(subtitulo)[:70], fill="#E0E0E0", font=f_s)
+    if not items_o:
+        draw.text((35, 130), "Sin datos para graficar", fill="#333333", font=f_b)
     else:
-        max_vgr = max(abs(v) for _, v, _ in items) or 1
-        for idx, (lbl, val, col) in enumerate(items[:10]):
-            y = 100 + idx * 40
-            draw.text((30, y + 6), lbl[:25], fill="#222222")
-            w = int((abs(val) / max_vgr) * 480)
-            draw.rectangle([240, y, 240 + max(4, w), y + 24], fill=col)
-            draw.text((250 + max(4, w), y + 6), f"{val:,,2f}", fill="#111111")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
-
-def generar_imagen_grafico(titulo, subtitulo, items):
-    img = Image.new("RGB", (900, 540), "#FFFFFF")
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([0, 0, 900, 75], fill="#4CAF50" if "Ingresos" in titulo else "#5D4037")
-    draw.text((30, 18), titulo[:55], fill="#FFFFFF")
-    draw.text((30, 44), subtitulo[:75], fill="#E0E0E0")
-    if not items:
-        draw.text((30, 120), "Sin datos para graficar", fill="#333333")
-    else:
-        max_vgr = max(abs(v) for _, v, _ in items) or 1
-        for idx, (lbl, val, col) in enumerate(items[:10]):
-            y = 100 + idx * 40
-            draw.text((30, y + 6), lbl[:25], fill="#222222")
-            w = int((abs(val) / max_vgr) * 480)
-            draw.rectangle([240, y, 240 + max(4, w), y + 24], fill=col)
-            draw.text((250 + max(4, w), y + 6), f"{val:,.2f}", fill="#111111")
+        max_vgr = max(abs(v) for _, v, _ in items_o) or 1
+        for idx, (lbl, val, col) in enumerate(items_o):
+            y = 120 + idx * 56
+            draw.rectangle([30, y - 6, 930, y + 42], fill="#F9F9F9")
+            draw.text((40, y + 7), limp(lbl).title()[:22], fill="#222222", font=f_b)
+            w = int((abs(val) / max_vgr) * 430)
+            draw.rectangle([280, y + 2, 280 + max(8, w), y + 34], fill=col)
+            draw.text((295 + max(8, w), y + 7), f"{val:,.2f}", fill="#111111", font=f_b)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
