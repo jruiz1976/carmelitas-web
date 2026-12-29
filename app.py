@@ -120,43 +120,45 @@ if not st.session_state.autenticado:
             st.error(f"⏳ Demasiados intentos fallidos. Espere {restante} segundos.")
             st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
 
-    with st.form("login_form"):
-            uid_in = st.text_input("Usuario de Sede:", placeholder="Ej: carmelitas1 o admin_general")
-            pin_in = st.text_input("Clave de Acceso:", type="password", placeholder="••••••••")
-            if st.form_submit_button("🔐 Ingresar al Sistema", type="primary", use_container_width=True):
-                u_clean = uid_in.strip().lower()
-                if not u_clean or not pin_in.strip():
-                    st.warning("Por favor ingrese su usuario y clave.")
-                else:
-                    try:
-                        cn = get_conn()
-                        cr = cn.cursor()
-                        cr.execute("SELECT * FROM configuracion WHERE usuario_id = %s", (u_clean,))
-                        user = cr.fetchone()
-                        if user and verificar_clave(pin_in, user["clave_acceso"]):
-                            if not user["clave_acceso"].startswith("TEMP:") and not user["clave_acceso"].startswith("TEMP:") and len(user["clave_acceso"]) != 64:
-                                cr.execute(
-                                    "UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s",
-                                    (encriptar_clave(pin_in), u_clean)
-                                )
-                                cn.commit()
-                            cn.close()
-                            st.session_state.autenticado = True
-                            st.session_state.uid = u_clean; st.session_state.debe_cambiar = user["clave_acceso"].startswith("TEMP:")
-                            st.session_state.debe_cambiar_clave = user["clave_acceso"].startswith("TEMP:")
-                            st.session_state.intentos_fallidos = 0; st.session_state.ultima_actividad = time.time()
-                            st.rerun()
-                        else:
-                            cn.close()
-                            st.session_state.intentos_fallidos += 1
-                            if st.session_state.intentos_fallidos >= 5:
-                                st.session_state.bloqueado_hasta = time.time() + 120
-                                st.error("🔒 Acceso bloqueado por 2 minutos por seguridad.")
+    _, col_c, _ = st.columns([1, 1.3, 1])
+    with col_c:
+        with st.form("login_form"):
+                uid_in = st.text_input("Usuario de Sede:", placeholder="Ej: carmelitas1 o admin_general")
+                pin_in = st.text_input("Clave de Acceso:", type="password", placeholder="••••••••")
+                if st.form_submit_button("🔐 Ingresar al Sistema", type="primary", use_container_width=True):
+                    u_clean = uid_in.strip().lower()
+                    if not u_clean or not pin_in.strip():
+                        st.warning("Por favor ingrese su usuario y clave.")
+                    else:
+                        try:
+                            cn = get_conn()
+                            cr = cn.cursor()
+                            cr.execute("SELECT * FROM configuracion WHERE usuario_id = %s", (u_clean,))
+                            user = cr.fetchone()
+                            if user and verificar_clave(pin_in, user["clave_acceso"]):
+                                if not user["clave_acceso"].startswith("TEMP:") and not user["clave_acceso"].startswith("TEMP:") and len(user["clave_acceso"]) != 64:
+                                    cr.execute(
+                                        "UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s",
+                                        (encriptar_clave(pin_in), u_clean)
+                                    )
+                                    cn.commit()
+                                cn.close()
+                                st.session_state.autenticado = True
+                                st.session_state.uid = u_clean; st.session_state.debe_cambiar = user["clave_acceso"].startswith("TEMP:")
+                                st.session_state.debe_cambiar_clave = user["clave_acceso"].startswith("TEMP:")
+                                st.session_state.intentos_fallidos = 0; st.session_state.ultima_actividad = time.time()
+                                st.rerun()
                             else:
-                                st.error(f"❌ Usuario o clave incorrecta (Intento {st.session_state.intentos_fallidos}/5).")
-                    except Exception as e:
-                        st.error(f"⚠️ Error de conexión: {e}")
-    st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
+                                cn.close()
+                                st.session_state.intentos_fallidos += 1
+                                if st.session_state.intentos_fallidos >= 5:
+                                    st.session_state.bloqueado_hasta = time.time() + 120
+                                    st.error("🔒 Acceso bloqueado por 2 minutos por seguridad.")
+                                else:
+                                    st.error(f"❌ Usuario o clave incorrecta (Intento {st.session_state.intentos_fallidos}/5).")
+                        except Exception as e:
+                            st.error(f"⚠️ Error de conexión: {e}")
+        st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
     st.stop()
 
 CATS_INGRESO = [
