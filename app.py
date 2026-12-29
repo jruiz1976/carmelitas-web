@@ -95,6 +95,7 @@ st.markdown("""
         font-weight: 600;
         border-radius: 8px;
     }
+[data-testid="stHeader"], [data-testid="stToolbar"], .stAppDeployButton, #MainMenu, footer {display: none !important; visibility: hidden !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -762,3 +763,5 @@ with tab5:
                 cr.execute('UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s WHERE usuario_id=%s', (n_com.strip(), n_res.strip(), n_ced.strip(), uid))
                 st.session_state['msg_sede'] = "✅ Datos de la comunidad actualizados con éxito."
             cn.commit(); cn.close(); st.cache_data.clear(); st.rerun()
+
+st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
