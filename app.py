@@ -662,12 +662,14 @@ if uid == "admin_general":
 
     st.divider()
     st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado")
-    cc1, cc2 = st.columns([2, 1], vertical_alignment="bottom")
+    cc1, cc2, cc3 = st.columns([2, 1, 1], vertical_alignment="bottom")
     mes_c = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
     if cc2.button("🔒 Cerrar Mes", use_container_width=True):
         cn = get_conn(); cr = cn.cursor()
         cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (st.session_state.get("uid_aud", uid), mes_c.strip(), st.session_state.get('usuario', uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
         cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado."); st.rerun()
+    if cc3.button("🔓 Reabrir Mes", use_container_width=True):
+        cn = get_conn(); cr = cn.cursor(); cr.execute("DELETE FROM meses_cerrados WHERE mes_anio=%s", (mes_c.strip(),)); cn.commit(); cn.close(); st.success(f"🔓 Mes {mes_c} reabierto para correcciones."); st.rerun()
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s ORDER BY mes_anio DESC", (uid,)); mc_list = cr.fetchall(); cn.close()
     if mc_list: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mc_list))
 
@@ -960,9 +962,11 @@ with tab5:
     cc1, cc2 = st.columns([2, 1], vertical_alignment="bottom")
     mes_s = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_s")
     if cc2.button("🔒 Cerrar Mes", key="btn_c_s", use_container_width=True):
-        cn = get_conn(); cr = cn.cursor()
-        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_s.strip(), st.session_state.get('usuario', uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
-        cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_s} cerrado."); st.rerun()
+        if mes_esta_cerrado(uid, "01/" + mes_s.strip()): st.warning(f"⚠️ El mes {mes_s} ya está cerrado.")
+        else:
+            cn = get_conn(); cr = cn.cursor()
+            cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_s.strip(), st.session_state.get('usuario', uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
+            cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_s} cerrado."); st.rerun()
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s OR usuario_id='admin_general' ORDER BY mes_anio DESC", (uid,)); mcs = cr.fetchall(); cn.close()
     if mcs: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mcs))
 
