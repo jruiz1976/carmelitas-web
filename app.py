@@ -47,34 +47,32 @@ def validar_clave_bancaria(clave: str):
 def generar_imagen_grafico(titulo, subtitulo, items):
     from PIL import ImageFont
     import unicodedata
-    def limp(T): return unicodedata.normalize('NFD', str(T)).encode('ascii', 'ignore').decode('asii', 'false') if False else unicodedata.normalize('NFD', str(T)).encode('ascii', 'ignore').decode('ascii')
+    limp = lambda T: unicodedata.normalize("NFD", str(T)).encode("ascii", "ignore").decode("ascii")
     try:
-        f_t = ImageFont.load_default(size=24)
-        f_s = ImageFont.load_default(size=16)
-        f_b = ImageFont.load_default(size=18)
+        ft, fs, fb = ImageFont.load_default(size=24), ImageFont.load_default(size=16), ImageFont.load_default(size=15)
     except Exception:
-        f_t = f_s = f_b = ImageFont.load_default()
-    items_o = sorted(items[:12], key=lambda x: abs(x[1]), reverse=True)
-    h = max(320, 150 + len(items_o) * 56)
-    img = Image.new("RGB", (960, h), "#FFFFFF")
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([0, 0, 960, 90], fill="#2E7D32" if "Ingresos" in titulo else "#5D4037")
-    draw.text((35, 18), limp(titulo)[:52], fill="#FFFFFF", font=f_t)
-    draw.text((35, 54), limp(subtitulo)[:70], fill="#E0E0E0", font=f_s)
-    if not items_o:
-        draw.text((35, 130), "Sin datos para graficar", fill="#333333", font=f_b)
-    else:
-        max_vgr = max(abs(v) for _, v, _ in items_o) or 1
-        for idx, (lbl, val, col) in enumerate(items_o):
-            y = 120 + idx * 56
-            draw.rectangle([30, y - 6, 930, y + 42], fill="#F9F9F9")
-            draw.text((40, y + 7), limp(lbl).title()[:22], fill="#222222", font=f_b)
-            w = int((abs(val) / max_vgr) * 430)
-            draw.rectangle([280, y + 2, 280 + max(8, w), y + 34], fill=col)
-            draw.text((295 + max(8, w), y + 7), f"{val:,.2f}", fill="#111111", font=f_b)
+        ft = fs = fb = ImageFont.load_default()
+    it = sorted(items[:8], key=lambda x: abs(x[1]), reverse=True)
+    w, h = max(960, 140 + len(it) * 125), 520
+    img = Image.new("RGB", (w, h), "#FFFFFF")
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w, 90], fill="#2E7D32" if "Ingresos" in titulo else "#5D4037")
+    d.text((35, 18), limp(titulo)[:55], fill="#FFFFFF", font=ft)
+    d.text((35, 54), limp(subtitulo)[:75], fill="#E0E0E0", font=fs)
+    d.line([(60, 440), (w - 60, 440)], fill="#CCCCCC", width=2)
+    mv = max([abs(v) for _, v, _ in it] + [1])
+    sp = (w - 160) // max(1, len(it))
+    for i, (lbl, val, col) in enumerate(it):
+        xc = 80 + i * sp + sp // 2
+        bh = int((abs(val) / mv) * 260)
+        yt = 440 - max(8, bh)
+        d.rectangle([xc - 28, yt, xc + 28, 440], fill=col)
+        d.text((xc - 46, yt - 25), f"{val:,.2f}", fill="#111111", font=fb)
+        d.text((xc - 46, 452), limp(lbl).title()[:14], fill="#222222", font=fb)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
 
 def get_conn():
     return psycopg2.connect(
