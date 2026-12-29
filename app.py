@@ -482,10 +482,8 @@ if uid == "admin_general":
                         rows_a.append({"Comunidad": f["Comunidad"], "Saldo": v_tot, "Etiqueta": {lbl}})
                 if rows_a:
                     if est_adm == "Barras con Etiquetas":
-                        base = alt.Chart(pd.DataFrame(rows_a)).encode(x=alt.X("Saldo:Q", title=None, axis=alt.Axis(labels=False, ticks=False, grid=False)), y=alt.Y("Comunidad:N", sort="-X", title=None))
-                        bars = base.mark_bar(cornerRadiusEnd=6, height=26, color="#6D4C41").encode(tooltip=["Comunidad:N", "Etiqueta:N"])
-                        text = base.mark_text(align="left", baseline="middle", dx=6, color="#FFFFFF", fontWeight="bold").encode(text="Etiqueta:N")
-                        st.altair_chart((bars + text).properties(height=max(140, len(rows_a)*48)), use_container_width=True)
+                        ch_a = alt.Chart(pd.DataFrame(rows_a)).mark_bar(cornerRadiusEnd=6, height=28, color="#6D4C41").encode(x=alt.X("Saldo:Q", title="Saldo"), y=alt.Y("Comunidad:N", sort="-x", title=None), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=max(160, len(rows_a)*48))
+                        st.altair_chart(ch_a, use_container_width=True)
                     else:
                         pie = alt.Chart(pd.DataFrame(rows_a)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("Saldo:Q"), color=alt.Color("Comunidad:N"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
                         st.altair_chart(pie, use_container_width=True)
