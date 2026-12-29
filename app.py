@@ -571,6 +571,7 @@ if uid == "admin_general":
             st.markdown("#### 📥 Exportar Consolidado General en Excel")
             ce1, ce2, ce3 = st.columns([1.2, 1, 1])
             modo_ex = ce1.selectbox("Período a exportar:", ["🌐 Todo el histórico completo", "📅 Filtrar por rango de fechas"], key="modo_ex_adm")
+            if modo_ex.startswith("🌐"): st.session_state["f_ini_ex"], st.session_state["f_fin_ex"] = "01/" + ahora_ve().strftime("%m/%Y"), ahora_ve().strftime("%d/%m/%Y")
             st.session_state.setdefault("f_ini_ex", "01/" + ahora_ve().strftime("%m/%Y"))
             st.session_state.setdefault("f_fin_ex", ahora_ve().strftime("%d/%m/%Y"))
             f_ini_ex = ce2.text_input("Desde (DD/MM/AAAA):", key="f_ini_ex")
