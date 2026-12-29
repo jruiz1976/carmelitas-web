@@ -575,7 +575,13 @@ if uid == "admin_general":
             f_fin_ex = ce3.text_input("Hasta (DD/MM/AAAA):", value=ahora_ve().strftime("%d/%m/%Y"), key="f_fin_ex")
             movs_ex_adm = todos_movs if modo_ex.startswith("🌐") else [m for m in todos_movs if clave_orden_fecha(f_ini_ex) <= clave_orden_fecha(m["fecha"]) <= clave_orden_fecha(f_fin_ex)]
 
-            st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
+            filas_ex, tot_ex = [], {"Caja Efectivo (Bs.)":0.0, "Banco (Bs.)":0.0, "Caja Divisas ($)":0.0, "Banco Divisas ($)":0.0}
+            for s in sedes:
+                ms = [m for m in movs_ex_adm if m["usuario_id"]==s["usuario_id"]]
+                sal = {k: sum(float(m["monto"]) if m["tipo"]=="Ingreso" else -float(m["monto"]) for m in ms if m["cuenta"]==k) for k in tot_ex}
+                for k in tot_ex: tot_ex[k] += sal[k]
+                filas_ex.append({"Usuario":s["usuario_id"],"Comunidad":s["comunidad"],"Ecónoma":s["economa"],**sal})
+            st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, movs_ex_adm, filas_ex, tot_ex), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
 
