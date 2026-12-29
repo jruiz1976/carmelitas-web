@@ -1,5 +1,6 @@
 import os, io, ssl, json, time, html, base64, hashlib, urllib.request, bcrypt
 from datetime import datetime, timezone, timedelta
+import altair as alt
 import streamlit as st
 import pandas as pd
 import psycopg2
@@ -793,9 +794,10 @@ with tab4:
 with tab_g:
     st.markdown("#### 📈 Resumen Visual de Ingresos y Egresos")
     if movs_ord:
-        cg1, cg2 = st.columns(2)
+        cg1, cg2, cg3 = st.columns(3)
         cta_g = cg1.radio("Moneda:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True)
         per_g = cg2.radio("Período:", ["Mes Actual", "Todo el Historial"], horizontal=True)
+        tip_g = cg3.radio("Estilo:", ["Barras", "Circular (Dona)"], horizontal=True)
         ctas_f = ["Caja Efectivo (Bs.)", "Banco (Bs.)"] if "Bolívares" in cta_g else ["Caja Divisas ($)"]
         mes_act_str = ahora_ve().strftime("/%m/%Y")
         m_f = [m for m in movs_ord if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
@@ -806,10 +808,12 @@ with tab_g:
             gm1.metric("🟢 Ingresos", f"{tot_i:,.2f}")
             gm2.metric("🔴 Egresos", f"{tot_e:,.2f}")
             gm3.metric("⚖️ Balance", f"{tot_i - tot_e:,.2f}")
-            st.markdown("**Comparativa por Categoría Contable:**")
-            cats_u = sorted(list(set(m["categoria"] for m in m_f)))
-            data_g = {"Categoría": cats_u, "Ingresos": [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat and m["tipo"]=="Ingreso") for cat in cats_u], "Egresos": [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat and m["tipo"]=="Egreso") for cat in cats_u]}
-            st.bar_chart(data_g, x="Categoría", y=["Ingresos", "Egresos"], color=["#2E7D32", "#C62828"], horizontal=True)
+            rows_g = [{"Categoría": m["categoria"], "Tipo": m["tipo"], "Monto": float(m["monto"])} for m in m_f]
+            if tip_g == "Barras":
+                ch = alt.Chart(alt.Data(values=rows_g)).mark_bar(cornerRadiusEnd=5, height=22).encode(x=alt.X("sum(Monto):Q", title="Monto"), y=alt.Y("Categoría:N", sort="-x", title=None), color=alt.Color("Tipo:N", scale=alt.Scale(domain=["Ingreso", "Egreso"], range=["#2E7D32", "#C62828"])), tooltip=["Categoría:N", "Tipo:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=260)
+            else:
+                ch = alt.Chart(alt.Data(values=rows_g)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("sum(Monto):Q"), color=alt.Color("Categoría:N"), tooltip=["Categoría:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=280)
+            st.altair_chart(ch, use_container_width=True)
         else:
             st.info("No hay movimientos registrados para este filtro todavía.")
     else:
