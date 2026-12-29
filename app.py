@@ -466,8 +466,13 @@ if uid == "admin_general":
             st.dataframe(pd.DataFrame(filas_df), use_container_width=True, hide_index=True)
             st.markdown("#### 📈 Comparativa Visual por Comunidad")
             if filas_df:
-                data_adm = {"Comunidad": [f["Comunidad"][:18] for f in filas_df], "Efectivo (Bs.)": [float(str(f["Caja (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df], "Banco (Bs.)": [float(str(f["Banco (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df]}
-                st.bar_chart(data_adm, x="Comunidad", y=["Efectivo (Bs.)", "Banco (Bs.)"], color=["#5D4037", "#1565C0"])
+                mon_adm = st.radio("Ver saldos en:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True, key="mon_adm_g")
+                if "Bolívares" in mon_adm:
+                    data_adm = {"Comunidad": [f["Comunidad"] for f in filas_df], "Efectivo (Bs.)": [float(str(f["Caja (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df], "Banco (Bs.)": [float(str(f["Banco (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df]}
+                    st.bar_chart(data_adm, x="Comunidad", y=["Efectivo (Bs.)", "Banco (Bs.)"], color=["#6D4C41", "#1E88E5"], horizontal=True)
+                else:
+                    data_adm = {"Comunidad": [f["Comunidad"] for f in filas_df], "Divisas ($)": [float(str(f["Divisas ($)"]).replace("$ ","").replace(".","").replace(",",".")) for f in filas_df]}
+                    st.bar_chart(data_adm, x="Comunidad", y=["Divisas ($)"], color=["#2E7D32"], horizontal=True)
             st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
@@ -788,21 +793,25 @@ with tab4:
 with tab_g:
     st.markdown("#### 📈 Resumen Visual de Ingresos y Egresos")
     if movs_ord:
-        cta_g = st.radio("Moneda a visualizar:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True)
+        cg1, cg2 = st.columns(2)
+        cta_g = cg1.radio("Moneda:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True)
+        per_g = cg2.radio("Período:", ["Mes Actual", "Todo el Historial"], horizontal=True)
         ctas_f = ["Caja Efectivo (Bs.)", "Banco (Bs.)"] if "Bolívares" in cta_g else ["Caja Divisas ($)"]
-        m_f = [m for m in movs_ord if m["cuenta"] in ctas_f]
+        mes_act_str = ahora_ve().strftime("/%m/%Y")
+        m_f = [m for m in movs_ord if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
         if m_f:
             tot_i = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Ingreso")
             tot_e = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Egreso")
-            gm1, gm2 = st.columns(2)
-            gm1.metric("🟢 Total Ingresos Acumulados", f"{tot_i:,.2f}")
-            gm2.metric("🔴 Total Egresos Acumulados", f"{tot_e:,.2f}")
-            st.markdown("**Distribución por Categoría Contable:**")
+            gm1, gm2, gm3 = st.columns(3)
+            gm1.metric("🟢 Ingresos", f"{tot_i:,.2f}")
+            gm2.metric("🔴 Egresos", f"{tot_e:,.2f}")
+            gm3.metric("⚖️ Balance", f"{tot_i - tot_e:,.2f}")
+            st.markdown("**Comparativa por Categoría Contable:**")
             cats_u = sorted(list(set(m["categoria"] for m in m_f)))
             data_g = {"Categoría": cats_u, "Ingresos": [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat and m["tipo"]=="Ingreso") for cat in cats_u], "Egresos": [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat and m["tipo"]=="Egreso") for cat in cats_u]}
-            st.bar_chart(data_g, x="Categoría", y=["Ingresos", "Egresos"], color=["#2E7D32", "#C62828"])
+            st.bar_chart(data_g, x="Categoría", y=["Ingresos", "Egresos"], color=["#2E7D32", "#C62828"], horizontal=True)
         else:
-            st.info("No hay movimientos registrados en esta moneda todavía.")
+            st.info("No hay movimientos registrados para este filtro todavía.")
     else:
         st.info("Registra tu primer movimiento para ver los gráficos.")
 
