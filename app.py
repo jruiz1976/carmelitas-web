@@ -44,7 +44,7 @@ def validar_clave_bancaria(clave: str):
     if not any(not x.isalnum() for x in c): return False, "Debe incluir al menos un carácter especial (@, #, $, !, *, etc.)."
     return True, ""
 
-def generar_imagen_grafico(titulo, subtitulo, items):
+def generar_imagen_grafico(titulo, subtitulo, items, tipo="barras"):
     from PIL import ImageFont
     import unicodedata
     limp = lambda T: unicodedata.normalize("NFD", str(T)).encode("ascii", "ignore").decode("ascii")
@@ -59,20 +59,34 @@ def generar_imagen_grafico(titulo, subtitulo, items):
     d.rectangle([0, 0, w, 90], fill="#2E7D32" if "Ingresos" in titulo else "#5D4037")
     d.text((35, 18), limp(titulo)[:55], fill="#FFFFFF", font=ft)
     d.text((35, 54), limp(subtitulo)[:75], fill="#E0E0E0", font=fs)
-    d.line([(60, 440), (w - 60, 440)], fill="#CCCCCC", width=2)
-    mv = max([abs(v) for _, v, _ in it] + [1])
-    sp = (w - 160) // max(1, len(it))
-    for i, (lbl, val, col) in enumerate(it):
-        xc = 80 + i * sp + sp // 2
-        bh = int((abs(val) / mv) * 260)
-        yt = 440 - max(8, bh)
-        d.rectangle([xc - 28, yt, xc + 28, 440], fill=col)
-        d.text((xc - 46, yt - 25), f"{val:,.2f}", fill="#111111", font=fb)
-        d.text((xc - 46, 452), limp(lbl).title()[:14], fill="#222222", font=fb)
+    if "Circular" in str(tipo) or "dona" in str(tipo).lower():
+        pal = ["#4E342E", "#2E7D32", "#1565C0", "#EF6C00", "#6A1B9A", "#00838F", "#C62828", "#37474F"]
+        tot = sum(abs(v) for _, v, _ in it) or 1
+        ang = -90.0
+        for i, (lbl, val, _) in enumerate(it):
+            ext = (abs(val) / tot) * 360.0
+            col = pal[i % len(pal)]
+            d.pieslice([110, 125, 430, 445], start=ang, end=ang + ext, fill=col, outline="#FFFFFF", width=3)
+            ang += ext
+            ry = 135 + i * 38
+            d.rectangle([490, ry, 514, ry + 24], fill=col)
+            pct = (abs(val) / tot) * 100
+            d.text((525, ry + 3), f"{limp(lbl).title()[:18]}: {val:,.2f} ({pct:.1f}%)", fill="#222222", font=fb)
+        d.ellipse([195, 210, 345, 360], fill="#FFFFFF")
+    else:
+        d.line([(60, 440), (w - 60, 440)], fill="#CCCCCC", width=2)
+        mv = max([abs(v) for _, v, _ in it] + [1])
+        sp = (w - 160) // max(1, len(it))
+        for i, (lbl, val, col) in enumerate(it):
+            xc = 80 + i * sp + sp // 2
+            bh = int((abs(val) / mv) * 260)
+            yt = 440 - max(8, bh)
+            d.rectangle([xc - 28, yt, xc + 28, 440], fill=col)
+            d.text((xc - 46, yt - 25), f"{val:,.2f}", fill="#111111", font=fb)
+            d.text((xc - 46, 452), limp(lbl).title()[:14], fill="#222222", font=fb)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
-
 
 def get_conn():
     return psycopg2.connect(
@@ -530,7 +544,7 @@ if uid == "admin_general":
                         st.altair_chart(pie, use_container_width=True)
                     ifelse = True
                     items_a = [(r["Comunidad"], r["Saldo"], "#6D4C41" if "Bolívares" in mon_adm else "#2E7D32") for r in rows_a]
-                    png_a = generar_imagen_grafico(f"Comparativa por Comunidad - {mon_adm}", f"Congregación Hermanas Carmelitas - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_a)
+                    png_a = generar_imagen_grafico(f"Comparativa por Comunidad - {mon_adm}", f"Congregación Hermanas Carmelitas - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_a, est_adm)
                     st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_a, file_name="Grafico_Consolidado_Carmelitas.png", mime="image/png")
                 else:
                     st.info("Aún no hay saldos positivos en esta moneda para graficar.")
@@ -878,7 +892,7 @@ with tab_g:
             st.altair_chart(ch, use_container_width=True)
             items_sed = [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat) for cat in cats_u]
             items_p = [(cat, sum(float(m["monto"]) for m in m_f if m["categoria"]==cat), "#1565C0") for cat in cats_u]
-            png_s = generar_imagen_grafico(f"Resumen Visual - {nombre_comunidad}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p)
+            png_s = generar_imagen_grafico(f"Resumen Visual - {nombre_comunidad}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p, tip_g)
             st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_s, file_name=f"Grafico_{uid}.png", mime="image/png")
         else:
             st.info("No hay movimientos registrados para este filtro todavía.")
