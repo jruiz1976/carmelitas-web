@@ -312,6 +312,44 @@ def generar_excel_consolidado(filas_df, totales):
     for col_l, w_c in zip("ABCDEF", [16, 32, 26, 20, 20, 18]): ws.column_dimensions[col_l].width = w_c
     out = io.BytesIO(); wb.save(out); return out.getvalue()
 
+def generar_respaldo_maestro(sedes, todos_movs, filas_df, totales):
+    wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Resumen General"
+    ws.merge_cells("A1:F4")
+    rl = buscar_ruta_logo()
+    if rl:
+        im = PILImg.open(rl); wo, ho = im.size; bi = io.BytesIO()
+        im.crop((0, int(ho*0.04), int(wo*0.95), ho)).save(bi, format="PNG"); bi.seek(0)
+        img = XLImage(bi); esc = 115 / img.height; img.width = int(img.width*esc); img.height = 115
+        for r in range(1, 5): ws.row_dimensions[r].height = 24
+        ws.add_image(img, "C1")
+    ws.merge_cells("A5:F5"); ws["A5"] = "RESPALDO MAESTRO - CONGREGACION HERMANAS CARMELITAS"
+    ws["A5"].font = Font(bold=True, size=13, color="5D4037"); ws["A5"].alignment = Alignment(horizontal="center")
+    ws.merge_cells("A6:F6"); ws["A6"] = f"Fecha de Respaldo: {ahora_ve().strftime('%d/%m/%Y %H:%M')}"; ws["A6"].alignment = Alignment(horizontal="center")
+    ws.append([]); ws.append(["Usuario", "Comunidad", "Economa", "Caja Efectivo (Bs.)", "Banco (Bs.)", "Caja Divisas ($)"])
+    brd = Border(left=Side(style="thin"), right=Side(style="thin"), top=Side(style="thin"), bottom=Side(style="thin"))
+    for ci in range(1, 7):
+        cel = ws.cell(row=8, column=ci); cel.fill = PatternFill("solid", fgColor="5D4037"); cel.font = Font(bold=True, color="FFFFFF"); cel.alignment = Alignment(horizontal="center"); cel.border = brd
+    for idx, f in enumerate(filas_df, start=9):
+        vals = [f["Usuario"], f["Comunidad"], f.get("Ecónoma", ""), f["Caja (Bs.)"], f["Banco (Bs.)"], f["Divisas ($)"]]
+        for ci, v in enumerate(vals, start=1):
+            cel = ws.cell(row=idx, column=ci, value=v); cel.border = brd
+            if ci >= 4: cel.alignment = Alignment(horizontal="right")
+    for col_l, w_c in zip("ABCDEF", [16, 32, 26, 20, 20, 18]): ws.column_dimensions[col_l].width = w_c
+    for s in sedes:
+        uid_s = s["usuario_id"]
+        ws_s = wb.create_sheet(title=uid_s[:30])
+        ws_s.append([f"COMUNIDAD: {s['comunidad']}", f"ECONOMA: {s['responsable']}", f"CI: {s['cedula']}"])
+        ws_s.append(["Recibo", "Fecha", "Cuenta", "Ref", "Tipo", "Categoria", "Descripcion", "Monto"])
+        for ci in range(1, 9):
+            cel = ws_s.cell(row=2, column=ci); cel.fill = PatternFill("solid", fgColor="5D4037"); cel.font = Font(bold=True, color="FFFFFF"); cel.border = brd
+        ms = sorted([m for m in todos_movs if m["usuario_id"] == uid_s], key=lambda x: x["id"])
+        for r_idx, m in enumerate(ms, start=3):
+            sg = "+" if m["tipo"] == "Ingreso" else "-"
+            for ci, v in enumerate([f"{int(m['nro_recibo']):04d}", m["fecha"], m["cuenta"], m["referencia"] or "-", m["tipo"], m["categoria"], m["descripcion"], f"{sg}{formatear_moneda(m['monto'], m['cuenta'])}"], start=1):
+                ws_s.cell(row=r_idx, column=ci, value=v).border = brd
+        for col_l, w_c in zip("ABCDEFGH", [10, 18, 20, 12, 10, 22, 32, 16]): ws_s.column_dimensions[col_l].width = w_c
+    out = io.BytesIO(); wb.save(out); return out.getvalue()
+
 @st.cache_data(ttl=120)
 def cargar_datos_sede(usuario_id: str):
     cn = get_conn(); cr = cn.cursor()
@@ -424,7 +462,9 @@ if uid == "admin_general":
                     "Divisas ($)": formatear_moneda(d["Caja Divisas ($)"], "$")
                 })
             st.dataframe(pd.DataFrame(filas_df), use_container_width=True, hide_index=True)
-            st.download_button("📥 Descargar Consolidado Global en Excel (.xlsx)", data=generar_excel_consolidado(filas_df, totales_globales), file_name=f"Consolidado_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
+            cb1, cb2 = st.columns(2)
+            cb1.download_button("📥 Descargar Consolidado Global (.xlsx)", data=generar_excel_consolidado(filas_df, totales_globales), file_name=f"Consolidado_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
+            cb2.download_button("💾 Descargar Respaldo Completo PC (16 Sedes)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Respaldo_Total_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
 
