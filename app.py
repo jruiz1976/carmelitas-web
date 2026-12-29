@@ -389,7 +389,7 @@ def generar_excel_consolidado(filas_df, totales):
     for col_l, w_c in zip("ABCDEF", [16, 32, 26, 20, 20, 18]): ws.column_dimensions[col_l].width = w_c
     out = io.BytesIO(); wb.save(out); return out.getvalue()
 
-def generar_respaldo_maestro(sedes, todos_movs, filas_df, totales):
+def generar_respaldo_maestro(sedes, movs_ex_adm, filas_df, totales):
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Resumen General"
     ws.merge_cells("A1:F4")
     rl = buscar_ruta_logo()
@@ -568,6 +568,13 @@ if uid == "admin_general":
                     st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_a, file_name="Grafico_Consolidado_Carmelitas.png", mime="image/png")
                 else:
                     st.info("Aún no hay saldos positivos en esta moneda para graficar.")
+            st.markdown("#### 📥 Exportar Consolidado General en Excel")
+            ce1, ce2, ce3 = st.columns([1.2, 1, 1])
+            modo_ex = ce1.selectbox("Período a exportar:", ["🌐 Todo el histórico completo", "📅 Filtrar por rango de fechas"], key="modo_ex_adm")
+            f_ini_ex = ce2.text_input("Desde (DD/MM/AAAA):", value="01/" + ahora_ve().strftime("%m/%Y"), key="f_ini_ex")
+            f_fin_ex = ce3.text_input("Hasta (DD/MM/AAAA):", value=ahora_ve().strftime("%d/%m/%Y"), key="f_fin_ex")
+            movs_ex_adm = todos_movs if modo_ex.startswith("🌐") else [m for m in todos_movs if clave_orden_fecha(f_ini_ex) <= clave_orden_fecha(m["fecha"]) <= clave_orden_fecha(f_fin_ex)]
+
             st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
