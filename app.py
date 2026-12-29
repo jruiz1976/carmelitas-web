@@ -654,7 +654,7 @@ with tab1:
     cat_n = cf1.selectbox("Categoría:", CATS_INGRESO if tipo_n == "Ingreso" else CATS_EGRESO)
     fecha_n = cf2.text_input("Fecha (DD/MM/AAAA HH:MM):", value=ahora_ve().strftime("%d/%m/%Y %H:%M"))
     ref_n = cf2.text_input("N° Factura / Referencia:", key=f"in_ref_{rk}")
-    monto_n = cf2.number_input("Monto:", min_value=0.0, step=1.0, format="%.2f", key="in_monto")
+    monto_n = cf2.number_input("Monto:", min_value=0.0, step=1.0, format="%.2f", key=f"in_monto_{rk}")
     desc_n = st.text_input("Descripción / Beneficiario / Donante:", key=f"in_desc_{rk}")
     if st.button("💾 Guardar Movimiento", type="primary", use_container_width=True):
 
