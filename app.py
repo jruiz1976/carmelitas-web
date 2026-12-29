@@ -648,12 +648,42 @@ with tab3:
         mov_sel = opciones[sel_txt]
         if mov_sel is not None:
             st.info(f"📌 Seleccionado: **Recibo #{int(mov_sel['nro_recibo']):04d}** - {mov_sel['descripcion']} ({formatear_moneda(mov_sel['monto'], mov_sel['cuenta'])})")
-            c_acc1, c_acc2 = st.columns(2)
+            c_acc1, c_acc2, c_acc3 = st.columns(3)
             with c_acc1:
-                st.download_button(f"🧾 Descargar Comprobante #{int(mov_sel['nro_recibo']):04d} (Media Hoja)", data=generar_recibo_html(mov_sel, cfg), file_name=f"Comprobante_{int(mov_sel['nro_recibo']):04d}_{uid}.html", mime='text/html', type='primary', use_container_width=True)
+                st.download_button(f"🧾 Comprobante #{int(mov_sel['nro_recibo']):04d}", data=generar_recibo_html(mov_sel, cfg), file_name=f"Comprobante_{int(mov_sel['nro_recibo']):04d}_{uid}.html", mime='text/html', type='primary', use_container_width=True)
             with c_acc2:
-                if st.button(f"🗑️ Eliminar Recibo #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
+                if st.button(f"✏️ Editar #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
+                    st.session_state['editar_mov_id'] = mov_sel['id']
+                    st.session_state.pop('confirmar_del_id', None)
+            with c_acc3:
+                if st.button(f"🗑️ Eliminar #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
                     st.session_state['confirmar_del_id'] = mov_sel['id']
+                    st.session_state.pop('editar_mov_id', None)
+            if st.session_state.get('editar_mov_id') == mov_sel['id']:
+                with st.form('form_editar_mov'):
+                    st.markdown(f"#### ✏️ Editando Recibo #{int(mov_sel['nro_recibo']):04d}")
+                    ec1, ec2 = st.columns(2)
+                    e_tipo = ec1.selectbox('Tipo:', ['Ingreso', 'Egreso'], index=0 if mov_sel['tipo']=='Ingreso' else 1)
+                    e_cta = ec1.selectbox('Cuenta:', CUENTAS, index=CUENTAS.index(mov_sel['cuenta']) if mov_sel['cuenta'] in CUENTAS else 0)
+                    cats_e = CATS_INGRESO if e_tipo == 'Ingreso' else CATS_EGRESO
+                    e_cat = ec1.selectbox('Categoría:', cats_e, index=cats_e.index(mov_sel['categoria']) if mov_sel['categoria'] in cats_e else 0)
+                    e_fec = ec2.text_input('Fecha:', value=mov_sel['fecha'])
+                    e_ref = ec2.text_input('Referencia:', value=mov_sel['referencia'] or '')
+                    e_mto = ec2.number_input('Monto:', value=float(mov_sel['monto']), min_value=0.01, step=1.0, format='%.2f')
+                    e_desc = st.text_input('Descripción:', value=mov_sel['descripcion'])
+                    eb1, eb2 = st.columns(2)
+                    if eb1.form_submit_button('💾 Guardar Cambios', type='primary', use_container_width=True):
+                        if not e_desc.strip():
+                            st.error('⚠️ La descripción no puede quedar vacía.')
+                        else:
+                            cn = get_conn(); cr = cn.cursor()
+                            cr.execute('UPDATE movimientos SET tipo=%s, cuenta=%s, categoria=%s, fecha=%s, referencia=%s, monto=%s, descripcion=%s WHERE id=%s AND usuario_id=%s', (e_tipo, e_cta, e_cat, e_fec.strip(), e_ref.strip(), e_mto, e_desc.strip(), mov_sel['id'], uid))
+                            cn.commit(); cn.close(); st.cache_data.clear()
+                            st.session_state.pop('editar_mov_id', None)
+                            st.session_state['msg_sede'] = f"✅ Recibo #{int(mov_sel['nro_recibo']):04d} actualizado."
+                            st.rerun()
+                    if eb2.form_submit_button('Cancelar Edición', use_container_width=True):
+                        st.session_state.pop('editar_mov_id', None); st.rerun()
             if st.session_state.get('confirmar_del_id') == mov_sel['id']:
                 st.warning(f"⚠️ ¿Está segura que desea eliminar el Recibo #{int(mov_sel['nro_recibo']):04d}? Esta acción no se puede deshacer.")
                 cd1, cd2 = st.columns(2)
