@@ -814,7 +814,7 @@ with tab2:
 
 with tab3:
     busq = st.text_input('Buscar (Fecha, Ref o Detalle):')
-    filtrados = [m for m in movimientos if not busq or busq.lower() in f'{m["fecha"]} {m["referencia"]} {m["descripcion"]} {m["categoria"]}'.lower()]
+    filtrados = [m for m in movs if not busq or busq.lower() in f'{m["fecha"]} {m["referencia"]} {m["descripcion"]} {m["categoria"]}'.lower()]
     if filtrados:
         vista_tabla = st.toggle('Ver como tabla completa (escritorio)', value=False)
         if vista_tabla:
