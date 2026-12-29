@@ -43,6 +43,26 @@ def validar_clave_bancaria(clave: str):
     if not any(not x.isalnum() for x in c): return False, "Debe incluir al menos un carácter especial (@, #, $, !, *, etc.)."
     return True, ""
 
+def generar_imagen_grafico(titulo, subtitulo, items):
+    img = Image.new("RGB", (900, 540), "#FFFFFF")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, 900, 75], fill="#4CAF50" if "Ingresos" in titulo else "#5D4037")
+    draw.text((30, 18), titulo[:55], fill="#FFFFFF")
+    draw.text((30, 44), subtitulo[:75], fill="#E0E0E0")
+    if not items:
+        draw.text((30, 120), "Sin datos para graficar", fill="#333333")
+    else:
+        max_vgr = max(abs(v) for _, v, _ in items) or 1
+        for idx, (lbl, val, col) in enumerate(items[:10]):
+            y = 100 + idx * 40
+            draw.text((30, y + 6), lbl[:25], fill="#222222")
+            w = int((abs(val) / max_vgr) * 480)
+            draw.rectangle([240, y, 240 + max(4, w), y + 24], fill=col)
+            draw.text((250 + max(4, w), y + 6), f"{val:,,2f}", fill="#111111")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
 def get_conn():
     return psycopg2.connect(
         st.secrets["DATABASE_URL"],
@@ -386,8 +406,9 @@ t_str = f"Bs. {st.session_state.tasa_bcv:,.2f}".replace(",", "X").replace(".", "
 
 if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
     st.warning("🔐 Seguridad: Su clave actual es temporal. Debe crear una clave personal para entrar al sistema.")
+    st.info("🔒 **Requisitos de seguridad:** mínimo 8 caracteres, 1 MAYÚSCULA, 1 minúscula, 1 número y 1 símbolo (@, #, $, !, *).")
     with st.form("f_forzar"):
-        nc1 = st.text_input("Nueva Clave Personal (mín. 4 caracteres):", type="password")
+        nc1 = st.text_input("Nueva Clave Personal (mín. 8 caracteres, Mayús, minús, número y símbolo):", type="password")
         nc2 = st.text_input("Confirmar Nueva Clave:", type="password")
         if st.form_submit_button("✅ Guardar y Entrar", type="primary", use_container_width=True):
             cn_v = get_conn(); cr_v = cn_v.cursor(); cr_v.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", (uid,)); rv = cr_v.fetchone(); cn_v.close()
