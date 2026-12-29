@@ -674,11 +674,11 @@ if uid == "admin_general":
 
     st.divider()
     st.markdown("#### 💼 Saldos por Fondo / Obra Específica")
-    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in movs_ord))):
-        si = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
-        se = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
+    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in movs))):
+        si = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
+        se = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
         st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
-    fotos_m = [m for m in movs_ord if m.get("foto_b64")]
+    fotos_m = [m for m in movs if m.get("foto_b64")]
     if fotos_m:
         st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
         opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
@@ -704,7 +704,7 @@ if uid == "admin_general":
 # 6. PANEL INDIVIDUAL DE CADA COMUNIDAD
 # ==========================================
 cfg, movs = cargar_datos_sede(uid)
-movs_ord = sorted(movs, key=lambda x: (clave_orden_fecha(x["fecha"]), x["id"]), reverse=True)
+movs = sorted(movs, key=lambda x: (clave_orden_fecha(x["fecha"]), x["id"]), reverse=True)
 
 saldos = {c: 0.0 for c in CUENTAS}
 for m in movs:
@@ -812,7 +812,7 @@ with tab2:
 
 with tab3:
     busq = st.text_input('Buscar (Fecha, Ref o Detalle):')
-    filtrados = [m for m in movs_ord if not busq or busq.lower() in f'{m["fecha"]} {m["referencia"]} {m["descripcion"]} {m["categoria"]}'.lower()]
+    filtrados = [m for m in movs if not busq or busq.lower() in f'{m["fecha"]} {m["referencia"]} {m["descripcion"]} {m["categoria"]}'.lower()]
     if filtrados:
         vista_tabla = st.toggle('Ver como tabla completa (escritorio)', value=False)
         if vista_tabla:
@@ -884,7 +884,7 @@ with tab3:
 
 with tab4:
     st.markdown("#### 📘 Libro Diario General")
-    st.download_button("📥 Descargar Libro Diario Completo en Excel (.xlsx)", data=generar_excel_bytes(list(reversed(movs_ord)), cfg), file_name=f"Libro_Carmelitas_{uid}_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
+    st.download_button("📥 Descargar Libro Diario Completo en Excel (.xlsx)", data=generar_excel_bytes(list(reversed(movs)), cfg), file_name=f"Libro_Carmelitas_{uid}_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
     st.divider()
     st.markdown("#### 📅 Generación de Reporte (Cierre Contable)")
     modo_cierre = st.radio("Modalidad de Cierre:", ["Mensual", "Por Rango de Fechas (Desde / Hasta)"], horizontal=True)
@@ -895,7 +895,7 @@ with tab4:
         anio_sel = cc2.selectbox("Año:", [str(a) for a in range(2025, 2041)], index=max(0, ahora_ve().year - 2025))
         cta_cierre = cc3.selectbox("Cuenta / Caja:", ["Todas las Cuentas"] + CUENTAS, key="cta_cm")
         num_mes = mes_sel[:2]
-        movs_cierre = [m for m in reversed(movs_ord) if len(m["fecha"]) >= 10 and m["fecha"][3:5] == num_mes and m["fecha"][6:10] == anio_sel and (cta_cierre == "Todas las Cuentas" or m["cuenta"] == cta_cierre)]
+        movs_cierre = [m for m in reversed(movs) if len(m["fecha"]) >= 10 and m["fecha"][3:5] == num_mes and m["fecha"][6:10] == anio_sel and (cta_cierre == "Todas las Cuentas" or m["cuenta"] == cta_cierre)]
         etiqueta_c = f"{mes_sel} de {anio_sel}"
         arch_c = f"Cierre_{num_mes}_{anio_sel}_{uid}.xlsx"
     else:
@@ -904,7 +904,7 @@ with tab4:
         f_hasta = fr2.date_input("Hasta:", value=ahora_ve().date(), format="DD/MM/YYYY")
         cta_cierre = fr3.selectbox("Cuenta / Caja:", ["Todas las Cuentas"] + CUENTAS, key="cta_cr")
         movs_cierre = []
-        for m in reversed(movs_ord):
+        for m in reversed(movs):
             try:
                 fm = datetime.strptime(m["fecha"][:10], "%d/%m/%Y").date()
                 if f_desde <= fm <= f_hasta and (cta_cierre == "Todas las Cuentas" or m["cuenta"] == cta_cierre):
@@ -921,14 +921,14 @@ with tab4:
 
 with tab_g:
     st.markdown("#### 📈 Resumen Visual de Ingresos y Egresos")
-    if movs_ord:
+    if movs:
         cg1, cg2, cg3 = st.columns(3)
         cta_g = cg1.radio("Moneda:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True)
         per_g = cg2.radio("Período:", ["Mes Actual", "Todo el Historial"], horizontal=True)
         tip_g = cg3.radio("Estilo:", ["Barras", "Circular (Dona)"], horizontal=True)
         ctas_f = ["Caja Efectivo (Bs.)", "Banco (Bs.)"] if "Bolívares" in cta_g else ["Caja Divisas ($)"]
         mes_act_str = ahora_ve().strftime("/%m/%Y")
-        m_f = [m for m in movs_ord if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
+        m_f = [m for m in movs if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
         if m_f:
             tot_i = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Ingreso")
             tot_e = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Egreso")
