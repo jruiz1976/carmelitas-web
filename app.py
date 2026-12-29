@@ -599,8 +599,15 @@ with tab1:
     if st.button("💾 Guardar Movimiento", type="primary", use_container_width=True):
 
   
-        if monto_n <= 0 or not desc_n.strip():
-            st.warning('Ingrese un monto mayor a 0 y una descripcion.')
+        if monto_n <= 0 and not desc_n.strip():
+            st.error("⚠️ Debe ingresar un monto mayor a 0 y escribir una descripción.")
+            st.toast("Falta monto y descripción", icon="⚠️")
+        elif monto_n <= 0:
+            st.error("⚠️ El monto debe ser mayor a 0,00.")
+            st.toast("Falta ingresar el monto", icon="⚠️")
+        elif not desc_n.strip():
+            st.error("⚠️ Por favor escriba una Descripción / Beneficiario / Donante antes de guardar.")
+            st.toast("Falta la descripción", icon="⚠️")
         else:
             cn = get_conn(); cr = cn.cursor()
             cr.execute('SELECT MAX(nro_recibo) AS mx FROM movimientos WHERE usuario_id = %s AND tipo = %s', (uid, tipo_n))
