@@ -1,3 +1,4 @@
+from PIL import Image, ImageDraw
 import os, io, ssl, json, time, html, base64, hashlib, urllib.request, bcrypt
 from datetime import datetime, timezone, timedelta
 import altair as alt
