@@ -205,7 +205,7 @@ def buscar_ruta_logo():
             return f
     return None
 
-def generar_recibo_html(lista_movs, cfg):
+def generar_recibo_html(mov, cfg):
     logo_b64 = ""
     rl = buscar_ruta_logo()
     if rl:
@@ -213,22 +213,18 @@ def generar_recibo_html(lista_movs, cfg):
         im_l.crop((int(wl*0.04), int(hl*0.04), int(wl*0.95), hl)).save(bl, format="PNG")
         logo_b64 = base64.b64encode(bl.getvalue()).decode()
     img = f"{chr(60)}img src='data:image/png;base64,{logo_b64}' style='max-height:58px'{chr(62)}{chr(60)}br{chr(62)}" if logo_b64 else ""
+    ing = mov["tipo"] == "Ingreso"
+    nro = f"{int(mov['nro_recibo']):04d}"
+    tit = f"COMPROBANTE DE INGRESO / DONACIÓN N° {nro}" if ing else f"COMPROBANTE DE EGRESO / PAGO N° {nro}"
+    col = "#2E7D32" if ing else "#C62828"
+    nota = "Agradecemos su generosa colaboración. Ingreso registrado en el Libro Diario de la Comunidad." if ing else "Soporte oficial de gasto registrado en el Libro Diario de la Comunidad."
+    fder = "Entregado Por / Donante" if ing else "Recibido Por / Beneficiario"
+    mto = formatear_moneda(mov["monto"], mov["cuenta"])
+    ref = mov["referencia"] or "N/A"
     com = cfg.get("comunidad", "Comunidad Carmelitas").upper()
     res = cfg.get("responsable", "Ecónoma"); ced = cfg.get("cedula", "")
     lt, gt = chr(60), chr(62)
-    def ficha(mov):
-        ing = mov["tipo"] == "Ingreso"
-        nro = f"{int(mov['nro_recibo']):04d}"
-        tit = f"COMPROBANTE DE INGRESO / DONACIÓN N° {nro}" if ing else f"COMPROBANTE DE EGRESO / PAGO N° {nro}"
-        col = "#2E7D32" if ing else "#C62828"
-        nota = "Agradecemos su generosa colaboración. Ingreso registrado en el Libro Diario de la Comunidad." if ing else "Soporte oficial de gasto registrado en el Libro Diario de la Comunidad."
-        fder = "Entregado Por / Donante" if ing else "Recibido Por / Beneficiario"
-        mto = formatear_moneda(mov["monto"], mov["cuenta"])
-        ref = mov["referencia"] or "N/A"
-        return f"{lt}div class=box{gt}{lt}div class=hd{gt}{img}{lt}div style=font-size:14px;font-weight:bold;color:#3E2723{gt}{tit}{lt}/div{gt}{lt}div style=font-size:11px;font-weight:bold;color:#5D4037{gt}{com}{lt}/div{gt}{lt}/div{gt}{lt}div class=top{gt}{lt}div{gt}{lt}b{gt}Correlativo: N° {nro}{lt}/b{gt}{lt}br{gt}{lt}small{gt}Fecha y Hora: {mov['fecha']}{lt}/small{gt}{lt}/div{gt}{lt}div class=mto style=border-color:{col};color:{col}{gt}{mto}{lt}/div{gt}{lt}/div{gt}{lt}table{gt}{lt}tr{gt}{lt}td class=l{gt}Cuenta / Caja:{lt}/td{gt}{lt}td{gt}{mov['cuenta']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Factura / Referencia:{lt}/td{gt}{lt}td{gt}{ref}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Categoría Contable:{lt}/td{gt}{lt}td{gt}{mov['categoria']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Detalle / Concepto:{lt}/td{gt}{lt}td{gt}{mov['descripcion']}{lt}/td{gt}{lt}/tr{gt}{lt}/table{gt}{lt}div class=nt{gt}{nota}{lt}/div{gt}{lt}div class=fm{gt}{lt}div class=fc{gt}{lt}b{gt}Ecónoma ({res}){lt}/b{gt}{lt}br{gt}C.I.: {ced}{lt}/div{gt}{lt}div class=fc{gt}{lt}b{gt}{fder}{lt}/b{gt}{lt}/div{gt}{lt}/div{gt}{lt}/div{gt}"
-    corte = f"{lt}div style=text-align:center;border-top:1px dashed #888;margin:10px auto;max-width:720px;font-size:10px;color:#777;padding-top:2px{gt}✂️ Cortar por la línea punteada{lt}/div{gt}"
-    cuerpo = corte.join([ficha(m) for m in lista_movs]) + (corte if len(lista_movs) == 1 else "")
-    h = f"{lt}!DOCTYPE html{gt}{lt}html{gt}{lt}head{gt}{lt}meta charset=utf-8{gt}{lt}style{gt}@page{{size:letter;margin:8mm}}body{{font-family:Arial;background:#f4f1ea;padding:6px;margin:0}}.box{{max-width:720px;margin:auto;background:#fff;border:1.5px solid #5D4037;border-radius:8px;padding:12px 18px}}.hd{{text-align:center;border-bottom:1.5px solid #5D4037;padding-bottom:6px;margin-bottom:8px}}.top{{display:flex;justify-content:space-between;align-items:center;background:#faf6f0;border:1px solid #d7ccc8;padding:6px 12px;border-radius:5px;margin-bottom:8px;font-size:12px}}.mto{{border:1.5px dashed #2E7D32;padding:4px 12px;font-size:16px;font-weight:bold;background:#fff}}table{{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11.5px}}td{{padding:3px 5px;border-bottom:1px solid #eee}}.l{{font-weight:bold;color:#4E342E;width:160px}}.nt{{background:#faf6f0;border-left:3px solid #5D4037;padding:5px 8px;font-style:italic;font-size:11px;margin-bottom:22px}}.fm{{display:flex;justify-content:space-around;text-align:center;margin-top:18px;font-size:11px}}.fc{{width:42%;border-top:1px solid #333;padding-top:4px}}@media print{{body{{background:#fff;padding:0}}}}{lt}/style{gt}{lt}/head{gt}{lt}body{gt}{cuerpo}{lt}script{gt}window.onload=function(){{window.print()}}{lt}/script{gt}{lt}/body{gt}{lt}/html{gt}"
+    h = f"{lt}!DOCTYPE html{gt}{lt}html{gt}{lt}head{gt}{lt}meta charset=utf-8{gt}{lt}style{gt}@page{{size:letter;margin:8mm}}body{{font-family:Arial;background:#f4f1ea;padding:6px;margin:0}}.box{{max-width:720px;margin:auto;background:#fff;border:1.5px solid #5D4037;border-radius:8px;padding:12px 18px}}.hd{{text-align:center;border-bottom:1.5px solid #5D4037;padding-bottom:6px;margin-bottom:8px}}.top{{display:flex;justify-content:space-between;align-items:center;background:#faf6f0;border:1px solid #d7ccc8;padding:6px 12px;border-radius:5px;margin-bottom:8px;font-size:12px}}.mto{{border:1.5px dashed {col};padding:4px 12px;font-size:16px;font-weight:bold;color:{col};background:#fff}}table{{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11.5px}}td{{padding:3px 5px;border-bottom:1px solid #eee}}.l{{font-weight:bold;color:#4E342E;width:160px}}.nt{{background:#faf6f0;border-left:3px solid #5D4037;padding:5px 8px;font-style:italic;font-size:11px;margin-bottom:22px}}.fm{{display:flex;justify-content:space-around;text-align:center;margin-top:18px;font-size:11px}}.fc{{width:42%;border-top:1px solid #333;padding-top:4px}}.corte{{text-align:center;border-top:1px dashed #888;margin:10px auto 0 auto;max-width:720px;font-size:10px;color:#777;padding-top:2px}}@media print{{body{{background:#fff;padding:0}}}}{lt}/style{gt}{lt}/head{gt}{lt}body{gt}{lt}div class=box{gt}{lt}div class=hd{gt}{img}{lt}div style=font-size:14px;font-weight:bold;color:#3E2723{gt}{tit}{lt}/div{gt}{lt}div style=font-size:11px;font-weight:bold;color:#5D4037{gt}{com}{lt}/div{gt}{lt}/div{gt}{lt}div class=top{gt}{lt}div{gt}{lt}b{gt}Correlativo: N° {nro}{lt}/b{gt}{lt}br{gt}{lt}small{gt}Fecha y Hora: {mov['fecha']}{lt}/small{gt}{lt}/div{gt}{lt}div class=mto{gt}{mto}{lt}/div{gt}{lt}/div{gt}{lt}table{gt}{lt}tr{gt}{lt}td class=l{gt}Cuenta / Caja:{lt}/td{gt}{lt}td{gt}{mov['cuenta']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Factura / Referencia:{lt}/td{gt}{lt}td{gt}{ref}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Categoría Contable:{lt}/td{gt}{lt}td{gt}{mov['categoria']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Detalle / Concepto:{lt}/td{gt}{lt}td{gt}{mov['descripcion']}{lt}/td{gt}{lt}/tr{gt}{lt}/table{gt}{lt}div class=nt{gt}{nota}{lt}/div{gt}{lt}div class=fm{gt}{lt}div class=fc{gt}{lt}b{gt}Ecónoma ({res}){lt}/b{gt}{lt}br{gt}C.I.: {ced}{lt}/div{gt}{lt}div class=fc{gt}{lt}b{gt}{fder}{lt}/b{gt}{lt}/div{gt}{lt}/div{gt}{lt}/div{gt}{lt}div class=corte{gt}✂️ Cortar por la línea punteada para conservar la otra mitad de la hoja{lt}/div{gt}{lt}script{gt}window.onload=function(){{window.print()}}{lt}/script{gt}{lt}/body{gt}{lt}/html{gt}"
     return h.encode("utf-8")
 
 def generar_excel_bytes(rows, cfg):
@@ -645,19 +641,19 @@ with tab3:
                 signo_m = '+' if m['tipo'] == 'Ingreso' else '-'
                 st.markdown(f'<div class="mov-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:700;color:#fff;">#{int(m["nro_recibo"]):04d} - {m["categoria"]}</span><span style="font-weight:700;color:{color_m};">{signo_m}{formatear_moneda(m["monto"], m["cuenta"])}</span></div><div style="color:#ccc;font-size:0.88rem;">{m["descripcion"]}</div><div style="color:#888;font-size:0.78rem;">{m["fecha"]} | {m["cuenta"]} | Ref: {m["referencia"] or "-"}</div></div>', unsafe_allow_html=True)
         st.divider()
-        opciones = {"-- Ninguno --": None}
+        opciones = {"-- Seleccione un recibo de la lista --": None}
         for m in filtrados:
-            opciones[f"Recibo #{int(m['nro_recibo']):04d} | {m['fecha']} | {m['descripcion'][:26]} ({formatear_moneda(m['monto'], m['cuenta'])})"] = m
-        cs1, cs2 = st.columns(2)
-        mov_sel = opciones[cs1.selectbox("Recibo 1 (Arriba en la hoja):", list(opciones.keys()), key='sel_mov_1')]
-        mov_sel2 = opciones[cs2.selectbox("Recibo 2 (Opcional - Abajo en la hoja):", list(opciones.keys()), key='sel_mov_2')]
-        elegidos = [x for x in (mov_sel, mov_sel2) if x is not None]
-        if elegidos:
-            nros_txt = " y ".join([f"#{int(x['nro_recibo']):04d}" for x in elegidos])
-            st.download_button(f"🧾 Descargar Hoja con Comprobante(s) {nros_txt}", data=generar_recibo_html(elegidos, cfg), file_name=f"Comprobantes_{uid}.html", mime='text/html', type='primary', use_container_width=True)
+            opciones[f"Recibo #{int(m['nro_recibo']):04d} | {m['fecha']} | {m['descripcion'][:28]} ({formatear_moneda(m['monto'], m['cuenta'])})"] = m
+        sel_txt = st.selectbox("Paso 1: Elija el movimiento que desea descargar o eliminar:", list(opciones.keys()), key='sel_mov_historial')
+        mov_sel = opciones[sel_txt]
         if mov_sel is not None:
-            if st.button(f"🗑️ Eliminar Recibo #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
-                st.session_state['confirmar_del_id'] = mov_sel['id']
+            st.info(f"📌 Seleccionado: **Recibo #{int(mov_sel['nro_recibo']):04d}** - {mov_sel['descripcion']} ({formatear_moneda(mov_sel['monto'], mov_sel['cuenta'])})")
+            c_acc1, c_acc2 = st.columns(2)
+            with c_acc1:
+                st.download_button(f"🧾 Descargar Comprobante #{int(mov_sel['nro_recibo']):04d} (Media Hoja)", data=generar_recibo_html(mov_sel, cfg), file_name=f"Comprobante_{int(mov_sel['nro_recibo']):04d}_{uid}.html", mime='text/html', type='primary', use_container_width=True)
+            with c_acc2:
+                if st.button(f"🗑️ Eliminar Recibo #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
+                    st.session_state['confirmar_del_id'] = mov_sel['id']
             if st.session_state.get('confirmar_del_id') == mov_sel['id']:
                 st.warning(f"⚠️ ¿Está segura que desea eliminar el Recibo #{int(mov_sel['nro_recibo']):04d}? Esta acción no se puede deshacer.")
                 cd1, cd2 = st.columns(2)
