@@ -944,7 +944,7 @@ with tab_g:
             else:
                 ch = alt.Chart(pd.DataFrame(rows_g)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("sum(Monto):Q"), color=alt.Color("Categoría:N"), tooltip=["Categoría:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=280)
             st.altair_chart(ch, use_container_width=True)
-            items_sed = [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat) for cat in cats_u]
+            cats_u = sorted(list(set(m["categoria"] for m in m_f)))
             items_p = [(cat, sum(float(m["monto"]) for m in m_f if m["categoria"]==cat), "#1565C0") for cat in cats_u]
             png_s = generar_imagen_grafico(f"Resumen Visual - {nombre_comunidad}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p, tip_g)
             st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_s, file_name=f"Grafico_{uid}.png", mime="image/png")
