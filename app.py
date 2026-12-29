@@ -118,8 +118,8 @@ if not st.session_state.autenticado:
         if ahora < st.session_state.bloqueado_hasta:
             restante = int(st.session_state.bloqueado_hasta - ahora)
             st.error(f"⏳ Demasiados intentos fallidos. Espere {restante} segundos.")
-            st.stop()
-    st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
+            st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
+    st.stop()
 
     with st.form("login_form"):
             uid_in = st.text_input("Usuario de Sede:", placeholder="Ej: carmelitas1 o admin_general")
