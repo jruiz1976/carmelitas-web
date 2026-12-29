@@ -193,7 +193,8 @@ def obtener_tasa_bcv():
     p, b = chr(46), chr(47)
     u = "https:" + b*2 + "ve" + p + "dolarapi" + p + "com" + b + "v1" + b + "dolares" + b + "oficial"
     try:
-        req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+        if not u.startswith("https://"): continue
+            req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=6, context=ctx) as r:
             d = json.loads(r.read().decode())
             v = float(d.get("promedio") or d.get("venta") or 0)
