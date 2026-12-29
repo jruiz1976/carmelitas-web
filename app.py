@@ -677,10 +677,10 @@ if uid == "admin_general":
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT * FROM movimientos WHERE usuario_id=%s ORDER BY id DESC", (uid,)); _mf = cr.fetchall(); cn.close()
     if not _mf: st.info("Aún no hay movimientos asignados a fondos específicos.")
     for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in _mf))):
-        si = sum(float(m["monto"]) for m in _mf if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
-        se = sum(float(m["monto"]) for m in _mf if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
+        si = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
+        se = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
         st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
-    fotos_m = [m for m in _mf if m.get("foto_b64")]
+    fotos_m = [m for m in movs if m.get("foto_b64")]
     if fotos_m:
         st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
         opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
@@ -930,7 +930,7 @@ with tab_g:
         tip_g = cg3.radio("Estilo:", ["Barras", "Circular (Dona)"], horizontal=True)
         ctas_f = ["Caja Efectivo (Bs.)", "Banco (Bs.)"] if "Bolívares" in cta_g else ["Caja Divisas ($)"]
         mes_act_str = ahora_ve().strftime("/%m/%Y")
-        m_f = [m for m in _mf if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
+        m_f = [m for m in movs if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
         if m_f:
             tot_i = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Ingreso")
             tot_e = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Egreso")
