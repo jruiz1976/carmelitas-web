@@ -88,6 +88,27 @@ def generar_imagen_grafico(titulo, subtitulo, items, tipo="barras"):
     img.save(buf, format="PNG")
     return buf.getvalue()
 
+def comprimir_foto_b64(archivo):
+    if not archivo: return ""
+    try:
+        im = Image.open(archivo).convert("RGB")
+        im.thumbnail((650, 650))
+        b = io.BytesIO()
+        im.save(b, format="JPEG", quality=68, optimize=True)
+        return base64.b64encode(b.getvalue()).decode("ascii")
+    except Exception:
+        return ""
+
+def mes_esta_cerrado(uid_c, fecha_str):
+    try:
+        ma = "/".join(str(fecha_str).split("/")[1:3])
+        cn = get_conn(); cr = cn.cursor()
+        cr.execute("SELECT 1 FROM meses_cerrados WHERE usuario_id=%s AND mes_anio=%s", (uid_c, ma))
+        res = cr.fetchone() is not None
+        cn.close(); return res
+    except Exception:
+        return False
+
 def get_conn():
     return psycopg2.connect(
         st.secrets["DATABASE_URL"],
@@ -174,7 +195,33 @@ if not st.session_state.autenticado:
         if ahora < st.session_state.bloqueado_hasta:
             restante = int(st.session_state.bloqueado_hasta - ahora)
             st.error(f"⏳ Demasiados intentos fallidos. Espere {restante} segundos.")
-            st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
+            
+    st.divider()
+    st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado")
+    cc1, cc2 = st.columns([2, 1])
+    mes_c = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
+    if cc2.button("🔒 Cerrar Mes", use_container_width=True):
+        cn = get_conn(); cr = cn.cursor()
+        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_c.strip(), nombre_comunidad, ahora_ve().strftime("%d/%m/%Y %H:%M")))
+        cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado."); st.rerun()
+    cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s ORDER BY mes_anio DESC", (uid,)); mc_list = cr.fetchall(); cn.close()
+    if mc_list: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mc_list))
+
+
+    st.divider()
+    st.markdown("#### 💼 Saldos por Fondo / Obra Específica")
+    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in movs_ord))):
+        si = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
+        se = sum(float(m["monto"]) for m in movs_ord if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
+        st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
+    fotos_m = [m for m in movs_ord if m.get("foto_b64")]
+    if fotos_m:
+        st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
+        opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
+        sel_f = st.selectbox("Ver comprobante adjunto de:", opts_f)
+        st.image(base64.b64decode(fotos_m[opts_f.index(sel_f)]["foto_b64"]), width=380)
+
+st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
 
     _, col_c, _ = st.columns([1, 1.3, 1])
     with col_c:
@@ -714,11 +761,16 @@ with tab1:
     fecha_n = cf2.text_input("Fecha (DD/MM/AAAA HH:MM):", value=ahora_ve().strftime("%d/%m/%Y %H:%M"))
     ref_n = cf2.text_input("N° Factura / Referencia:", key=f"in_ref_{rk}")
     monto_n = cf2.number_input("Monto:", min_value=0.0, step=1.0, format="%.2f", key=f"in_monto_{rk}")
+    cf3, cf4 = st.columns(2)
+    fondo_n = cf3.selectbox("Fondo / Obra:", ["Fondo General", "Obras Sociales / Comedor", "Misiones y Apostolado", "Capilla y Liturgia", "Salud y Hermanas", "Mantenimiento y Mejoras"], key=f"in_fnd_{rk}")
+    foto_up = cf4.file_uploader("📎 Capture / Factura (Opcional):", type=["jpg", "jpeg", "png"], key=f"in_fot_{rk}")
     desc_n = st.text_input("Descripción / Beneficiario / Donante:", key=f"in_desc_{rk}")
     if st.button("💾 Guardar Movimiento", type="primary", use_container_width=True):
 
   
-        if monto_n <= 0 and not desc_n.strip():
+        if mes_esta_cerrado(uid, fecha_n):
+            st.error("🔒 Este mes ya está CERRADO y auditado. Solo la Madre General puede reabrirlo.")
+        elif monto_n <= 0 and not desc_n.strip():
             st.error("⚠️ Debe ingresar un monto mayor a 0 y escribir una descripción.")
             st.toast("Falta monto y descripción", icon="⚠️")
         elif monto_n <= 0:
@@ -731,7 +783,8 @@ with tab1:
             cn = get_conn(); cr = cn.cursor()
             cr.execute('SELECT MAX(nro_recibo) AS mx FROM movimientos WHERE usuario_id = %s AND tipo = %s', (uid, tipo_n))
             nro = (cr.fetchone()['mx'] or 0) + 1
-            cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)', (uid, fecha_n.strip(), tipo_n, cat_n, desc_n.strip(), monto_n, cuenta_n, nro, ref_n.strip()))
+            f_b64 = comprimir_foto_b64(foto_up)
+            cr.execute('INSERT INTO movimientos (usuario_id,fecha,tipo,categoria,descripcion,monto,cuenta,nro_recibo,referencia,fondo,foto_b64) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)', (uid, fecha_n.strip(), tipo_n, cat_n, desc_n.strip(), monto_n, cuenta_n, nro, ref_n.strip(), fondo_n, f_b64))
             cn.commit(); cn.close(); st.cache_data.clear(); st.session_state["msg_sede"] = f"✅ Guardado con Recibo N° {nro:04d}"
             for k in ("in_ref", "in_monto", "in_desc"): st.session_state.pop(k, None)
             st.session_state["reg_k"] = rk + 1
@@ -917,8 +970,8 @@ with tab5:
                 row_u = cr.fetchone()
                 if not row_u or not verificar_clave(clave_act, row_u["clave_acceso"]):
                     st.error('❌ La clave actual es incorrecta.'); cn.close(); st.stop()
-                if len(nueva_clave.strip()) < 4 or nueva_clave.strip() != conf_clave.strip():
-                    st.error('❌ Las claves nuevas no coinciden o son muy cortas (mín. 4 caracteres).'); cn.close(); st.stop()
+                if not validar_clave_bancaria(nueva_clave)[0] or nueva_clave.strip() != conf_clave.strip():
+                    st.error('❌ Las claves nuevas no coinciden o no cumplen los requisitos bancarios (8+ chars, Mayús, minús, número y símbolo).'); cn.close(); st.stop()
                 cr.execute('UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s, clave_acceso=%s WHERE usuario_id=%s', (n_com.strip(), n_res.strip(), n_ced.strip(), encriptar_clave(nueva_clave), uid))
                 st.session_state['msg_sede'] = "✅ Datos y nueva clave actualizados con éxito."
             else:
