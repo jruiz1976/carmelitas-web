@@ -209,7 +209,7 @@ def generar_recibo_html(mov, cfg):
     logo_b64 = ""
     rl = buscar_ruta_logo()
     if rl:
-        with open(rl, "rb") as fl: logo_b64 = base64.b64encode(fl.read()).decode()
+        im_l = PILImg.open(rl); wl, hl = im_l.size; bl = io.BytesIO(); im_l.crop((int(wl*0.04), int(hl*0.04), int(wl*0.95), hl)).save(bl, format="PNG"); logo_b64 = base64.b64encode(bl.getvalue()).decode()
     img = f"{chr(60)}img src='data:image/png;base64,{logo_b64}' style='max-height:90px'{chr(62)}{chr(60)}br{chr(62)}" if logo_b64 else ""
     ing = mov["tipo"] == "Ingreso"
     nro = f"{int(mov['nro_recibo']):04d}"
