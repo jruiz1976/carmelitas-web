@@ -63,6 +63,26 @@ def generar_imagen_grafico(titulo, subtitulo, items):
     img.save(buf, format="PNG")
     return buf.getvalue()
 
+def generar_imagen_grafico(titulo, subtitulo, items):
+    img = Image.new("RGB", (900, 540), "#FFFFFF")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, 900, 75], fill="#4CAF50" if "Ingresos" in titulo else "#5D4037")
+    draw.text((30, 18), titulo[:55], fill="#FFFFFF")
+    draw.text((30, 44), subtitulo[:75], fill="#E0E0E0")
+    if not items:
+        draw.text((30, 120), "Sin datos para graficar", fill="#333333")
+    else:
+        max_vgr = max(abs(v) for _, v, _ in items) or 1
+        for idx, (lbl, val, col) in enumerate(items[:10]):
+            y = 100 + idx * 40
+            draw.text((30, y + 6), lbl[:25], fill="#222222")
+            w = int((abs(val) / max_vgr) * 480)
+            draw.rectangle([240, y, 240 + max(4, w), y + 24], fill=col)
+            draw.text((250 + max(4, w), y + 6), f"{val:,.2f}", fill="#111111")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
 def get_conn():
     return psycopg2.connect(
         st.secrets["DATABASE_URL"],
