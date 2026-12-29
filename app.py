@@ -662,11 +662,11 @@ if uid == "admin_general":
 
     st.divider()
     st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado")
-    cc1, cc2 = st.columns([2, 1])
+    cc1, cc2 = st.columns([2, 1], vertical_alignment="bottom")
     mes_c = cc1.text_input("Mes/Año a cerrar (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
     if cc2.button("🔒 Cerrar Mes", use_container_width=True):
         cn = get_conn(); cr = cn.cursor()
-        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_c.strip(), nombre_comunidad, ahora_ve().strftime("%d/%m/%Y %H:%M")))
+        cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (st.session_state.get("uid_aud", uid), mes_c.strip(), st.session_state.get("usuario", uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
         cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_c} cerrado."); st.rerun()
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s ORDER BY mes_anio DESC", (uid,)); mc_list = cr.fetchall(); cn.close()
     if mc_list: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mc_list))
@@ -675,6 +675,7 @@ if uid == "admin_general":
     st.divider()
     st.markdown("#### 💼 Saldos por Fondo / Obra Específica")
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT * FROM movimientos WHERE usuario_id=%s ORDER BY id DESC", (uid,)); _mf = cr.fetchall(); cn.close()
+    if not _mf: st.info("Aún no hay movimientos asignados a fondos específicos.")
     for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in _mf))):
         si = sum(float(m["monto"]) for m in _mf if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
         se = sum(float(m["monto"]) for m in _mf if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
