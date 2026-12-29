@@ -95,7 +95,7 @@ st.markdown("""
         font-weight: 600;
         border-radius: 8px;
     }
-[data-testid="stHeader"], [data-testid="stToolbar"], .stAppDeployButton, #MainMenu, footer {display: none !important; visibility: hidden !important;}
+[data-testid="stElementToolbar"], [data-testid="stElementToolbar"], [data-testid="stHeader"], [data-testid="stToolbar"], .stAppDeployButton, #MainMenu, footer {display: none !important; visibility: hidden !important;}
 </style>
 """, unsafe_allow_html=True)
 
