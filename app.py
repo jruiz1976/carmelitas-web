@@ -537,6 +537,10 @@ if uid == "admin_general":
                     else:
                         pie = alt.Chart(pd.DataFrame(rows_a)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("Saldo:Q"), color=alt.Color("Comunidad:N"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
                         st.altair_chart(pie, use_container_width=True)
+                    ifelse = True
+                    items_a = [(r["Comunidad"], r["Saldo"], "#6D4C41" if "Bolívares" in mon_adm else "#2E7D32") for r in rows_a]
+                    png_a = generar_imagen_grafico(f"Comparativa por Comunidad - {mon_adm}", f"Congregación Hermanas Carmelitas - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_a)
+                    st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_a, file_name="Grafico_Consolidado_Carmelitas.png", mime="image/png")
                 else:
                     st.info("Aún no hay saldos positivos en esta moneda para graficar.")
             st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
@@ -881,6 +885,10 @@ with tab_g:
             else:
                 ch = alt.Chart(pd.DataFrame(rows_g)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("sum(Monto):Q"), color=alt.Color("Categoría:N"), tooltip=["Categoría:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=280)
             st.altair_chart(ch, use_container_width=True)
+            items_sed = [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat) for cat in cats_u]
+            items_p = [(cat, sum(float(m["monto"]) for m in m_f if m["categoria"]==cat), "#1565C0") for cat in cats_u]
+            png_s = generar_imagen_grafico(f"Resumen Visual - {nombre_comunidad}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p)
+            st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_s, file_name=f"Grafico_{uid}.png", mime="image/png")
         else:
             st.info("No hay movimientos registrados para este filtro todavía.")
     else:
