@@ -419,7 +419,7 @@ def generar_respaldo_maestro(sedes, movs_ex_adm, filas_df, totales):
         ws_s.append(["Recibo", "Fecha", "Cuenta", "Ref", "Tipo", "Categoria", "Descripcion", "Monto"])
         for ci in range(1, 9):
             cel = ws_s.cell(row=2, column=ci); cel.fill = PatternFill("solid", fgColor="5D4037"); cel.font = Font(bold=True, color="FFFFFF"); cel.border = brd
-        ms = sorted([m for m in movs_all if m["usuario_id"] == uid_s], key=lambda x: x["id"])
+        ms = sorted([m for m in movs_ex_adm if m["usuario_id"] == uid_s], key=lambda x: x["id"])
         for r_idx, m in enumerate(ms, start=3):
             sg = "+" if m["tipo"] == "Ingreso" else "-"
             for ci, v in enumerate([f"{int(m['nro_recibo']):04d}", m["fecha"], m["cuenta"], m["referencia"] or "-", m["tipo"], m["categoria"], m["descripcion"], f"{sg}{formatear_moneda(m['monto'], m['cuenta'])}"], start=1):
