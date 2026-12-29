@@ -496,9 +496,9 @@ if uid == "admin_general":
             with st.form("form_eliminar_sede", clear_on_submit=True):
                 mapa_del = {f"{s['comunidad']} ({s['usuario_id']})": s["usuario_id"] for s in sedes}
                 u_del = mapa_del[st.selectbox("Seleccione la comunidad a eliminar:", list(mapa_del.keys()))]
-                conf_chk = st.checkbox("Confirmo que deseo eliminar permanentemente esta sede y todos sus movimientos contables.")
+                conf_chk = st.checkbox("Confirmo que deseo eliminar esta sede y todos sus movimientos contables.")
                 p_del_adm = st.text_input("🔐 Autorizar con Clave de Madre General:", type="password")
-                if st.form_submit_button("🗑️ Eliminar Comunidad Permanentemente", use_container_width=True):
+                if st.form_submit_button("🗑️ Eliminar Comunidad", use_container_width=True):
                     cn_d = get_conn(); cr_d = cn_d.cursor()
                     cr_d.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", ("admin_general",)); ra_d = cr_d.fetchone()
                     if not conf_chk:
