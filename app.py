@@ -462,9 +462,7 @@ if uid == "admin_general":
                     "Divisas ($)": formatear_moneda(d["Caja Divisas ($)"], "$")
                 })
             st.dataframe(pd.DataFrame(filas_df), use_container_width=True, hide_index=True)
-            cb1, cb2 = st.columns(2)
-            cb1.download_button("📥 Descargar Consolidado Global (.xlsx)", data=generar_excel_consolidado(filas_df, totales_globales), file_name=f"Consolidado_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
-            cb2.download_button("💾 Descargar Respaldo Completo PC (16 Sedes)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Respaldo_Total_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
+            st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
 
