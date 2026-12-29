@@ -482,12 +482,12 @@ if uid == "admin_general":
                         rows_a.append({"Comunidad": f["Comunidad"], "Saldo": v_tot, "Etiqueta": {lbl}})
                 if rows_a:
                     if est_adm == "Barras con Etiquetas":
-                        base = alt.Chart(alt.Data(values=rows_a)).encode(x=alt.X("Saldo:Q", title=None, axis=alt.Axis(labels=False, ticks=False, grid=False)), y=alt.Y("Comunidad:N", sort="-X", title=None))
+                        base = alt.Chart(pd.DataFrame(rows_a)).encode(x=alt.X("Saldo:Q", title=None, axis=alt.Axis(labels=False, ticks=False, grid=False)), y=alt.Y("Comunidad:N", sort="-X", title=None))
                         bars = base.mark_bar(cornerRadiusEnd=6, height=26, color="#6D4C41").encode(tooltip=["Comunidad:N", "Etiqueta:N"])
                         text = base.mark_text(align="left", baseline="middle", dx=6, color="#FFFFFF", fontWeight="bold").encode(text="Etiqueta:N")
                         st.altair_chart((bars + text).properties(height=max(140, len(rows_a)*48)), use_container_width=True)
                     else:
-                        pie = alt.Chart(alt.Data(values=rows_a)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("Saldo:Q"), color=alt.Color("Comunidad:N"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
+                        pie = alt.Chart(pd.DataFrame(rows_a)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("Saldo:Q"), color=alt.Color("Comunidad:N"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
                         st.altair_chart(pie, use_container_width=True)
                 else:
                     st.info("Aún no hay saldos positivos en esta moneda para graficar.")
@@ -827,9 +827,9 @@ with tab_g:
             gm3.metric("⚖️ Balance", f"{tot_i - tot_e:,.2f}")
             rows_g = [{"Categoría": m["categoria"], "Tipo": m["tipo"], "Monto": float(m["monto"])} for m in m_f]
             if tip_g == "Barras":
-                ch = alt.Chart(alt.Data(values=rows_g)).mark_bar(cornerRadiusEnd=5, height=22).encode(x=alt.X("sum(Monto):Q", title="Monto"), y=alt.Y("Categoría:N", sort="-x", title=None), color=alt.Color("Tipo:N", scale=alt.Scale(domain=["Ingreso", "Egreso"], range=["#2E7D32", "#C62828"])), tooltip=["Categoría:N", "Tipo:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=260)
+                ch = alt.Chart(pd.DataFrame(rows_g)).mark_bar(cornerRadiusEnd=5, height=22).encode(x=alt.X("sum(Monto):Q", title="Monto"), y=alt.Y("Categoría:N", sort="-x", title=None), color=alt.Color("Tipo:N", scale=alt.Scale(domain=["Ingreso", "Egreso"], range=["#2E7D32", "#C62828"])), tooltip=["Categoría:N", "Tipo:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=260)
             else:
-                ch = alt.Chart(alt.Data(values=rows_g)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("sum(Monto):Q"), color=alt.Color("Categoría:N"), tooltip=["Categoría:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=280)
+                ch = alt.Chart(pd.DataFrame(rows_g)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("sum(Monto):Q"), color=alt.Color("Categoría:N"), tooltip=["Categoría:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=280)
             st.altair_chart(ch, use_container_width=True)
         else:
             st.info("No hay movimientos registrados para este filtro todavía.")
