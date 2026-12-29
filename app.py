@@ -703,19 +703,28 @@ with tab4:
     st.download_button('Descargar Libro Diario en Excel (.xlsx)', data=generar_excel_bytes(list(reversed(movs_ord)), cfg), file_name=f'Libro_Carmelitas_{uid}_{ahora_ve().strftime("%d_%m_%Y")}.xlsx', mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', type='primary', use_container_width=True)
 
 with tab5:
-    with st.form('cfg_form'):
+    st.markdown("#### Datos de la Comunidad y Seguridad")
+    with st.form('cfg_form', clear_on_submit=True):
         n_com = st.text_input('Comunidad:', value=cfg.get('comunidad', ''))
         n_res = st.text_input('Responsable:', value=cfg.get('responsable', ''))
         n_ced = st.text_input('Cedula:', value=cfg.get('cedula', ''))
         st.divider()
+        st.caption("🔐 Para cambiar su clave de acceso, ingrese primero su clave actual.")
+        clave_act = st.text_input('Clave Actual (obligatoria para cambiar clave):', type='password')
         nueva_clave = st.text_input('Nueva Clave (dejar en blanco para no cambiar):', type='password')
         conf_clave = st.text_input('Confirmar Nueva Clave:', type='password')
-        if st.form_submit_button('Guardar Cambios', type='primary', use_container_width=True):
+        if st.form_submit_button('💾 Guardar Cambios', type='primary', use_container_width=True):
             cn = get_conn(); cr = cn.cursor()
             if nueva_clave.strip():
-                if nueva_clave.strip() != conf_clave.strip():
-                    st.error('Las claves no coinciden.'); cn.close(); st.stop()
+                cr.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", (uid,))
+                row_u = cr.fetchone()
+                if not row_u or not verificar_clave(clave_act, row_u["clave_acceso"]):
+                    st.error('❌ La clave actual es incorrecta.'); cn.close(); st.stop()
+                if len(nueva_clave.strip()) < 4 or nueva_clave.strip() != conf_clave.strip():
+                    st.error('❌ Las claves nuevas no coinciden o son muy cortas (mín. 4 caracteres).'); cn.close(); st.stop()
                 cr.execute('UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s, clave_acceso=%s WHERE usuario_id=%s', (n_com.strip(), n_res.strip(), n_ced.strip(), encriptar_clave(nueva_clave), uid))
+                st.session_state['msg_sede'] = "✅ Datos y nueva clave actualizados con éxito."
             else:
                 cr.execute('UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s WHERE usuario_id=%s', (n_com.strip(), n_res.strip(), n_ced.strip(), uid))
-            cn.commit(); cn.close(); st.cache_data.clear(); st.success('Actualizado!'); st.rerun()
+                st.session_state['msg_sede'] = "✅ Datos de la comunidad actualizados con éxito."
+            cn.commit(); cn.close(); st.cache_data.clear(); st.rerun()
