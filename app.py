@@ -101,9 +101,9 @@ def comprimir_foto_b64(archivo):
 
 def mes_esta_cerrado(uid_c, fecha_str):
     try:
-        ma = "/".join(str(fecha_str).split("/")[1:3])
+        ma = "/".join(str(fecha_str).split()[0].split("/")[1:3])
         cn = get_conn(); cr = cn.cursor()
-        cr.execute("SELECT 1 FROM meses_cerrados WHERE usuario_id=%s AND mes_anio=%s", (uid_c, ma))
+        cr.execute("SELECT 1 FROM meses_cerrados WHERE (usuario_id=%s OR usuario_id='admin_general') AND mes_anio=%s", (uid_c, ma))
         res = cr.fetchone() is not None
         cn.close(); return res
     except Exception:
