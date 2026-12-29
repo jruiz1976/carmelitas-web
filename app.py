@@ -662,7 +662,7 @@ if uid == "admin_general":
 
     st.divider()
     st.markdown("#### 🔒 Cierre / Bloqueo de Mes Auditado por Sede")
-    opts_s = {"admin_general": "🌐 TODAS LAS COMUNIDADES (Global)"} | {k: f"{v} ({k})" for k, v in COMUNIDADES.items() if k != "admin_general"}
+    opts_s = {"admin_general": "🌐 TODAS LAS COMUNIDADES (Global)"} | {f"carmelitas{i}": f"Comunidad Carmelitas {i} (carmelitas{i})" for i in range(1, 17)}
     cc0, cc1, cc2, cc3 = st.columns([2.2, 1.3, 1, 1], vertical_alignment="bottom")
     sel_sc = cc0.selectbox("Comunidad:", list(opts_s.keys()), format_func=lambda k: opts_s[k], key="sel_sc_adm")
     mes_c = cc1.text_input("Mes/Año (MM/AAAA):", value=ahora_ve().strftime("%m/%Y"), key="in_mes_c")
