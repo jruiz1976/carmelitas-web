@@ -682,7 +682,7 @@ if uid == "admin_general":
         si = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
         se = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
         st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
-    fotos_m = [m for m in movs if m.get("foto_b64")]
+    fotos_m = [m for m in _mf if m.get("foto_b64")]
     if fotos_m:
         st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
         opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
