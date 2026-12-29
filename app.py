@@ -652,26 +652,31 @@ with tab3:
                 signo_m = '+' if m['tipo'] == 'Ingreso' else '-'
                 st.markdown(f'<div class="mov-card"><div style="display:flex;justify-content:space-between;"><span style="font-weight:700;color:#fff;">#{int(m["nro_recibo"]):04d} - {m["categoria"]}</span><span style="font-weight:700;color:{color_m};">{signo_m}{formatear_moneda(m["monto"], m["cuenta"])}</span></div><div style="color:#ccc;font-size:0.88rem;">{m["descripcion"]}</div><div style="color:#888;font-size:0.78rem;">{m["fecha"]} | {m["cuenta"]} | Ref: {m["referencia"] or "-"}</div></div>', unsafe_allow_html=True)
         st.divider()
-        opciones = {f'Recibo #{int(m["nro_recibo"]):04d} | {m["fecha"]} | {m["descripcion"][:25]} ({formatear_moneda(m["monto"], m["cuenta"])})': m for m in filtrados}
-        mov_sel = opciones[st.selectbox('Seleccionar movimiento:', list(opciones.keys()), key='sel_mov_historial')]
-        c_acc1, c_acc2 = st.columns(2)
-        with c_acc1:
-            st.download_button('🧾 Descargar Recibo (Imagen WhatsApp)', data=generar_recibo_imagen(mov_sel, cfg), file_name=f'Recibo_{int(mov_sel["nro_recibo"]):04d}_{uid}.png', mime='image/png', use_container_width=True)
-        with c_acc2:
-            if st.button('🗑️ Eliminar Movimiento', use_container_width=True):
-                st.session_state['confirmar_del_id'] = mov_sel['id']
-        if st.session_state.get('confirmar_del_id') == mov_sel['id']:
-            st.warning(f"⚠️ ¿Está segura que desea eliminar el Recibo #{int(mov_sel['nro_recibo']):04d} ({mov_sel['descripcion']} - {formatear_moneda(mov_sel['monto'], mov_sel['cuenta'])})? Esta acción no se puede deshacer.")
-            cd1, cd2 = st.columns(2)
-            if cd1.button('⚠️ Sí, confirmar eliminación', type='primary', use_container_width=True):
-                cn = get_conn(); cr = cn.cursor()
-                cr.execute('DELETE FROM movimientos WHERE id = %s AND usuario_id = %s', (mov_sel['id'], uid))
-                cn.commit(); cn.close(); st.cache_data.clear()
-                st.session_state.pop('confirmar_del_id', None)
-                st.session_state['msg_sede'] = "🗑️ Movimiento eliminado correctamente."
-                st.rerun()
-            if cd2.button('Cancelar', use_container_width=True):
-                st.session_state.pop('confirmar_del_id', None); st.rerun()
+        opciones = {"-- Seleccione un recibo de la lista --": None}
+        for m in filtrados:
+            opciones[f"Recibo #{int(m['nro_recibo']):04d} | {m['fecha']} | {m['descripcion'][:28]} ({formatear_moneda(m['monto'], m['cuenta'])})"] = m
+        sel_txt = st.selectbox("Paso 1: Elija el movimiento que desea descargar o eliminar:", list(opciones.keys()), key='sel_mov_historial')
+        mov_sel = opciones[sel_txt]
+        if mov_sel is not None:
+            st.info(f"📌 Seleccionado: **Recibo #{int(mov_sel['nro_recibo']):04d}** - {mov_sel['descripcion']} ({formatear_moneda(mov_sel['monto'], mov_sel['cuenta'])})")
+            c_acc1, c_acc2 = st.columns(2)
+            with c_acc1:
+                st.download_button(f"🧾 Descargar Recibo #{int(mov_sel['nro_recibo']):04d} (WhatsApp)", data=generar_recibo_imagen(mov_sel, cfg), file_name=f"Recibo_{int(mov_sel['nro_recibo']):04d}_{uid}.png", mime='image/png', type='primary', use_container_width=True)
+            with c_acc2:
+                if st.button(f"🗑️ Eliminar Recibo #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
+                    st.session_state['confirmar_del_id'] = mov_sel['id']
+            if st.session_state.get('confirmar_del_id') == mov_sel['id']:
+                st.warning(f"⚠️ ¿Está segura que desea eliminar el Recibo #{int(mov_sel['nro_recibo']):04d}? Esta acción no se puede deshacer.")
+                cd1, cd2 = st.columns(2)
+                if cd1.button('⚠️ Sí, confirmar eliminación', type='primary', use_container_width=True):
+                    cn = get_conn(); cr = cn.cursor()
+                    cr.execute('DELETE FROM movimientos WHERE id = %s AND usuario_id = %s', (mov_sel['id'], uid))
+                    cn.commit(); cn.close(); st.cache_data.clear()
+                    st.session_state.pop('confirmar_del_id', None)
+                    st.session_state['msg_sede'] = "🗑️ Movimiento eliminado correctamente."
+                    st.rerun()
+                if cd2.button('Cancelar', use_container_width=True):
+                    st.session_state.pop('confirmar_del_id', None); st.rerun()
     else:
         st.info('Sin movimientos registrados.')
 
