@@ -1,4 +1,4 @@
-import os, io, ssl, json, time, hashlib, urllib.request
+import os, io, ssl, json, time, base64, urllib.request
 from datetime import datetime, timezone, timedelta
 import streamlit as st
 import pandas as pd
@@ -205,38 +205,25 @@ def buscar_ruta_logo():
             return f
     return None
 
-def generar_recibo_imagen(mov, cfg):
-    w, h = 600, 480
-    img = PILImg.new("RGB", (w, h), color="#FFFFFF")
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([0, 0, w, 90], fill="#5D4037")
+def generar_recibo_html(mov, cfg):
+    logo_b64 = ""
+    rl = buscar_ruta_logo()
+    if rl:
+        with open(rl, "rb") as fl: logo_b64 = base64.b64encode(fl.read()).decode()
+    img = f"{chr(60)}img src='data:image/png;base64,{logo_b64}' style='max-height:90px'{chr(62)}{chr(60)}br{chr(62)}" if logo_b64 else ""
+    ing = mov["tipo"] == "Ingreso"
+    nro = f"{int(mov['nro_recibo']):04d}"
+    tit = f"COMPROBANTE DE INGRESO / DONACIÓN N° {nro}" if ing else f"COMPROBANTE DE EGRESO / PAGO N° {nro}"
+    col = "#2E7D32" if ing else "#C62828"
+    nota = "Agradecemos su generosa colaboración. Ingreso registrado en el Libro Diario de la Comunidad." if ing else "Soporte oficial de gasto registrado en el Libro Diario de la Comunidad."
+    fder = "Entregado Por / Donante" if ing else "Recibido Por / Beneficiario"
+    mto = formatear_moneda(mov["monto"], mov["cuenta"])
+    ref = mov["referencia"] or "N/A"
     com = cfg.get("comunidad", "Comunidad Carmelitas").upper()
-    draw.text((25, 22), "CONGREGACIÓN HERMANAS CARMELITAS", fill="#FFFFFF")
-    draw.text((25, 50), com[:45], fill="#F5E6D3")
-    tipo_txt = "COMPROBANTE DE INGRESO" if mov["tipo"] == "Ingreso" else "COMPROBANTE DE EGRESO"
-    color_tipo = "#2E7D32" if mov["tipo"] == "Ingreso" else "#C62828"
-    draw.text((25, 110), tipo_txt, fill=color_tipo)
-    draw.text((430, 110), f"N° {int(mov['nro_recibo']):04d}", fill="#333333")
-    draw.line([25, 140, 575, 140], fill="#CCCCCC", width=2)
-    y = 160
-    campos = [
-        ("Fecha:", mov["fecha"]),
-        ("Cuenta:", mov["cuenta"]),
-        ("Categoría:", mov["categoria"]),
-        ("Referencia:", mov["referencia"] or "N/A"),
-        ("Detalle:", mov["descripcion"][:52]),
-        ("Monto:", formatear_moneda(mov["monto"], mov["cuenta"]))
-    ]
-    for etiqueta, val in campos:
-        draw.text((25, y), etiqueta, fill="#666666")
-        draw.text((150, y), str(val), fill="#111111")
-        y += 36
-    draw.line([160, 405, 440, 405], fill="#333333", width=1)
-    draw.text((200, 415), cfg.get("responsable", "Ecónoma de Comunidad"), fill="#333333")
-    draw.text((215, 438), f"C.I.: {cfg.get('cedula', '')}", fill="#666666")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
+    res = cfg.get("responsable", "Ecónoma"); ced = cfg.get("cedula", "")
+    lt, gt = chr(60), chr(62)
+    h = f"{lt}!DOCTYPE html{gt}{lt}html{gt}{lt}head{gt}{lt}meta charset=utf-8{gt}{lt}style{gt}body{{font-family:Arial;background:#f4f1ea;padding:20px}}.box{{max-width:720px;margin:auto;background:#fff;border:2px solid #5D4037;border-radius:10px;padding:28px}}.hd{{text-align:center;border-bottom:2px solid #5D4037;padding-bottom:12px;margin-bottom:16px}}.top{{display:flex;justify-content:space-between;align-items:center;background:#faf6f0;border:1px solid #d7ccc8;padding:12px 16px;border-radius:6px;margin-bottom:16px}}.mto{{border:2px dashed {col};padding:8px 16px;font-size:20px;font-weight:bold;color:{col};background:#fff}}table{{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:14px}}td{{padding:7px;border-bottom:1px solid #eee}}.l{{font-weight:bold;color:#4E342E;width:180px}}.nt{{background:#faf6f0;border-left:4px solid #5D4037;padding:10px;font-style:italic;font-size:13px;margin-bottom:45px}}.fm{{display:flex;justify-content:space-around;text-align:center;margin-top:35px;font-size:13px}}.fc{{width:42%;border-top:1px solid #333;padding-top:6px}}{lt}/style{gt}{lt}/head{gt}{lt}body{gt}{lt}div class=box{gt}{lt}div class=hd{gt}{img}{lt}div style=font-size:18px;font-weight:bold;color:#3E2723{gt}{tit}{lt}/div{gt}{lt}div style=font-size:14px;font-weight:bold;color:#5D4037{gt}{com}{lt}/div{gt}{lt}/div{gt}{lt}div class=top{gt}{lt}div{gt}{lt}b{gt}Correlativo: N° {nro}{lt}/b{gt}{lt}br{gt}{lt}small{gt}Fecha y Hora: {mov['fecha']}{lt}/small{gt}{lt}/div{gt}{lt}div class=mto{gt}{mto}{lt}/div{gt}{lt}/div{gt}{lt}table{gt}{lt}tr{gt}{lt}td class=l{gt}Cuenta / Caja:{lt}/td{gt}{lt}td{gt}{mov['cuenta']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Factura / Referencia:{lt}/td{gt}{lt}td{gt}{ref}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Categoría Contable:{lt}/td{gt}{lt}td{gt}{mov['categoria']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Detalle / Concepto:{lt}/td{gt}{lt}td{gt}{mov['descripcion']}{lt}/td{gt}{lt}/tr{gt}{lt}/table{gt}{lt}div class=nt{gt}{nota}{lt}/div{gt}{lt}div class=fm{gt}{lt}div class=fc{gt}{lt}b{gt}Ecónoma ({res}){lt}/b{gt}{lt}br{gt}C.I.: {ced}{lt}/div{gt}{lt}div class=fc{gt}{lt}b{gt}{fder}{lt}/b{gt}{lt}/div{gt}{lt}/div{gt}{lt}/div{gt}{lt}script{gt}window.onload=function(){{window.print()}}{lt}/script{gt}{lt}/body{gt}{lt}/html{gt}"
+    return h.encode("utf-8")
 
 def generar_excel_bytes(rows, cfg):
     com = cfg.get("comunidad", "Comunidad Carmelitas")
@@ -661,7 +648,7 @@ with tab3:
             st.info(f"📌 Seleccionado: **Recibo #{int(mov_sel['nro_recibo']):04d}** - {mov_sel['descripcion']} ({formatear_moneda(mov_sel['monto'], mov_sel['cuenta'])})")
             c_acc1, c_acc2 = st.columns(2)
             with c_acc1:
-                st.download_button(f"🧾 Descargar Recibo #{int(mov_sel['nro_recibo']):04d} (WhatsApp)", data=generar_recibo_imagen(mov_sel, cfg), file_name=f"Recibo_{int(mov_sel['nro_recibo']):04d}_{uid}.png", mime='image/png', type='primary', use_container_width=True)
+                st.download_button(f"🧾 Descargar Comprobante Oficial #{int(mov_sel['nro_recibo']):04d}", data=generar_recibo_html(mov_sel, cfg), file_name=f"Comprobante_{int(mov_sel['nro_recibo']):04d}_{uid}.html", mime='text/html', type='primary', use_container_width=True)
             with c_acc2:
                 if st.button(f"🗑️ Eliminar Recibo #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
                     st.session_state['confirmar_del_id'] = mov_sel['id']
