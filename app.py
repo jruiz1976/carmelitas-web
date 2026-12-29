@@ -463,6 +463,10 @@ if uid == "admin_general":
                     "Divisas ($)": formatear_moneda(d["Caja Divisas ($)"], "$")
                 })
             st.dataframe(pd.DataFrame(filas_df), use_container_width=True, hide_index=True)
+            st.markdown("#### 📈 Comparativa Visual por Comunidad")
+            if filas_df:
+                data_adm = {"Comunidad": [f["Comunidad"][:18] for f in filas_df], "Efectivo (Bs.)": [float(str(f["Caja (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df], "Banco (Bs.)": [float(str(f["Banco (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df]}
+                st.bar_chart(data_adm, x="Comunidad", y=["Efectivo (Bs.)", "Banco (Bs.)"], color=["#5D4037", "#1565C0"])
             st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
@@ -779,6 +783,27 @@ with tab4:
         st.download_button(f"📑 Descargar Cierre Contable ({etiqueta_c})", data=generar_excel_bytes(movs_cierre, cfg), file_name=arch_c, mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
     else:
         st.info(f"No hay movimientos registrados para {etiqueta_c} en {cta_cierre}.")
+
+with tab_g:
+    st.markdown("#### 📈 Resumen Visual de Ingresos y Egresos")
+    if movs_ord:
+        cta_g = st.radio("Moneda a visualizar:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True)
+        ctas_f = ["Caja Efectivo (Bs.)", "Banco (Bs.)"] if "Bolívares" in cta_g else ["Caja Divisas ($)"]
+        m_f = [m for m in movs_ord if m["cuenta"] in ctas_f]
+        if m_f:
+            tot_i = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Ingreso")
+            tot_e = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Egreso")
+            gm1, gm2 = st.columns(2)
+            gm1.metric("🟢 Total Ingresos Acumulados", f"{tot_i:,.2f}")
+            gm2.metric("🔴 Total Egresos Acumulados", f"{tot_e:,.2f}")
+            st.markdown("**Distribución por Categoría Contable:**")
+            cats_u = sorted(list(set(m["categoria"] for m in m_f)))
+            data_g = {"Categoría": cats_u, "Ingresos": [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat and m["tipo"]=="Ingreso") for cat in cats_u], "Egresos": [sum(float(m["monto"]) for m in m_f if m["categoria"]==cat and m["tipo"]=="Egreso") for cat in cats_u]}
+            st.bar_chart(data_g, x="Categoría", y=["Ingresos", "Egresos"], color=["#2E7D32", "#C62828"])
+        else:
+            st.info("No hay movimientos registrados en esta moneda todavía.")
+    else:
+        st.info("Registra tu primer movimiento para ver los gráficos.")
 
 with tab5:
     st.markdown("#### Datos de la Comunidad y Seguridad")
