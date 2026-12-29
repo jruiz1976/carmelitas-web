@@ -474,7 +474,7 @@ if uid == "admin_general":
                 for f in filas_df:
                     if "Bolívares" in mon_adm:
                         v_tot = float(str(f["Caja (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) + float(str(f["Banco (Bs.)"]).replace("Bs. ","").replace(".","").replace(",","."))
-                        lbl = f"Bs. {v_tot:9/f2}"
+                        lbl = f"Bs. {v_tot:,.2f}"
                     else:
                         v_tot = float(str(f["Divisas ($)"]).replace("$ ","").replace(".","").replace(",","."))
                         lbl = f"$ {v_tot:,,2f}"
