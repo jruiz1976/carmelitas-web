@@ -571,8 +571,10 @@ if uid == "admin_general":
             st.markdown("#### 📥 Exportar Consolidado General en Excel")
             ce1, ce2, ce3 = st.columns([1.2, 1, 1])
             modo_ex = ce1.selectbox("Período a exportar:", ["🌐 Todo el histórico completo", "📅 Filtrar por rango de fechas"], key="modo_ex_adm")
-            f_ini_ex = ce2.text_input("Desde (DD/MM/AAAA):", value="01/" + ahora_ve().strftime("%m/%Y"), key="f_ini_ex")
-            f_fin_ex = ce3.text_input("Hasta (DD/MM/AAAA):", value=ahora_ve().strftime("%d/%m/%Y"), key="f_fin_ex")
+            st.session_state.setdefault("f_ini_ex", "01/" + ahora_ve().strftime("%m/%Y"))
+            st.session_state.setdefault("f_fin_ex", ahora_ve().strftime("%d/%m/%Y"))
+            f_ini_ex = ce2.text_input("Desde (DD/MM/AAAA):", key="f_ini_ex")
+            f_fin_ex = ce3.text_input("Hasta (DD/MM/AAAA):", key="f_fin_ex")
             movs_ex_adm = todos_movs if modo_ex.startswith("🌐") else [m for m in todos_movs if clave_orden_fecha(f_ini_ex) <= clave_orden_fecha(m["fecha"]) <= clave_orden_fecha(f_fin_ex)]
 
             filas_ex, tot_ex = [], {"Caja Efectivo (Bs.)":0.0, "Banco (Bs.)":0.0, "Caja Divisas ($)":0.0, "Banco Divisas ($)":0.0}
