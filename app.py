@@ -674,11 +674,11 @@ if uid == "admin_general":
 
     st.divider()
     st.markdown("#### 💼 Saldos por Fondo / Obra Específica")
-    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in movs))):
-        si = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
-        se = sum(float(m["monto"]) for m in movs if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
+    for fn_n in sorted(list(set(m.get("fondo") or "Fondo General" for m in movimientos))):
+        si = sum(float(m["monto"]) for m in movimientos if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Ingreso")
+        se = sum(float(m["monto"]) for m in movimientos if (m.get("fondo") or "Fondo General")==fn_n and m["tipo"]=="Egreso")
         st.write(f"• **{fn_n}:** Ingresos `{si:,.2f}` - Egresos `{se:,.2f}` - Balance `{si-se:,.2f}`")
-    fotos_m = [m for m in movs if m.get("foto_b64")]
+    fotos_m = [m for m in movimientos if m.get("foto_b64")]
     if fotos_m:
         st.divider(); st.markdown("#### 📎 Captures / Facturas Adjuntas")
         opts_f = [f"Recibo {m['nro_recibo']:04d} - {m['fecha']} - {m['descripcion'][:30]}" for m in fotos_m]
@@ -812,7 +812,7 @@ with tab2:
 
 with tab3:
     busq = st.text_input('Buscar (Fecha, Ref o Detalle):')
-    filtrados = [m for m in movs if not busq or busq.lower() in f'{m["fecha"]} {m["referencia"]} {m["descripcion"]} {m["categoria"]}'.lower()]
+    filtrados = [m for m in movimientos if not busq or busq.lower() in f'{m["fecha"]} {m["referencia"]} {m["descripcion"]} {m["categoria"]}'.lower()]
     if filtrados:
         vista_tabla = st.toggle('Ver como tabla completa (escritorio)', value=False)
         if vista_tabla:
@@ -928,7 +928,7 @@ with tab_g:
         tip_g = cg3.radio("Estilo:", ["Barras", "Circular (Dona)"], horizontal=True)
         ctas_f = ["Caja Efectivo (Bs.)", "Banco (Bs.)"] if "Bolívares" in cta_g else ["Caja Divisas ($)"]
         mes_act_str = ahora_ve().strftime("/%m/%Y")
-        m_f = [m for m in movs if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
+        m_f = [m for m in movimientos if m["cuenta"] in ctas_f and (per_g == "Todo el Historial" or mes_act_str in m["fecha"])]
         if m_f:
             tot_i = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Ingreso")
             tot_e = sum(float(m["monto"]) for m in m_f if m["tipo"] == "Egreso")
