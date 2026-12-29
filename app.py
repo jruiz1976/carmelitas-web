@@ -467,13 +467,30 @@ if uid == "admin_general":
             st.dataframe(pd.DataFrame(filas_df), use_container_width=True, hide_index=True)
             st.markdown("#### 📈 Comparativa Visual por Comunidad")
             if filas_df:
-                mon_adm = st.radio("Ver saldos en:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True, key="mon_adm_g")
-                if "Bolívares" in mon_adm:
-                    data_adm = {"Comunidad": [f["Comunidad"] for f in filas_df], "Efectivo (Bs.)": [float(str(f["Caja (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df], "Banco (Bs.)": [float(str(f["Banco (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) for f in filas_df]}
-                    st.bar_chart(data_adm, x="Comunidad", y=["Efectivo (Bs.)", "Banco (Bs.)"], color=["#6D4C41", "#1E88E5"], horizontal=True)
+                ga1, ga2 = st.columns(2)
+                mon_adm = ga1.radio("Ver saldos en:", ["Bolívares (Bs.)", "Divisas ($)"], horizontal=True, key="mon_adm_g")
+                est_adm = ga2.radio("Tipo de gráfico:", ["Barras con Etiquetas", "Circular (Dona)"], horizontal=True, key="est_adm_g")
+                rows_a = []
+                for f in filas_df:
+                    if "Bolívares" in mon_adm:
+                        v_tot = float(str(f["Caja (Bs.)"]).replace("Bs. ","").replace(".","").replace(",",".")) + float(str(f["Banco (Bs.)"]).replace("Bs. ","").replace(".","").replace(",","."))
+                        lbl = f"Bs. {v_tot:9/f2}"
+                    else:
+                        v_tot = float(str(f["Divisas ($)"]).replace("$ ","").replace(".","").replace(",","."))
+                        lbl = f"$ {v_tot:,,2f}"
+                    if v_tot > 0:
+                        rows_a.append({"Comunidad": f["Comunidad"], "Saldo": v_tot, "Etiqueta": {lbl}})
+                if rows_a:
+                    if est_adm == "Barras con Etiquetas":
+                        base = alt.Chart(alt.Data(values=rows_a)).encode(x=alt.X("Saldo:Q", title=None, axis=alt.Axis(labels=False, ticks=False, grid=False)), y=alt.Y("Comunidad:N", sort="-X", title=None))
+                        bars = base.mark_bar(cornerRadiusEnd=6, height=26, color="#6D4C41").encode(tooltip=["Comunidad:N", "Etiqueta:N"])
+                        text = base.mark_text(align="left", baseline="middle", dx=6, color="#FFFFFF", fontWeight="bold").encode(text="Etiqueta:N")
+                        st.altair_chart((bars + text).properties(height=max(140, len(rows_a)*48)), use_container_width=True)
+                    else:
+                        pie = alt.Chart(alt.Data(values=rows_a)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("Saldo:Q"), color=alt.Color("Comunidad:N"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
+                        st.altair_chart(pie, use_container_width=True)
                 else:
-                    data_adm = {"Comunidad": [f["Comunidad"] for f in filas_df], "Divisas ($)": [float(str(f["Divisas ($)"]).replace("$ ","").replace(".","").replace(",",".")) for f in filas_df]}
-                    st.bar_chart(data_adm, x="Comunidad", y=["Divisas ($)"], color=["#2E7D32"], horizontal=True)
+                    st.info("Aún no hay saldos positivos en esta moneda para graficar.")
             st.download_button("💾 Descargar Consolidado y Respaldo Completo (.xlsx)", data=generar_respaldo_maestro(sedes, todos_movs, filas_df, totales_globales), file_name=f"Consolidado_y_Respaldo_Carmelitas_{ahora_ve().strftime('%d_%m_%Y')}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
         else:
             st.info("No hay sedes registradas aún.")
