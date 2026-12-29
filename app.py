@@ -1,4 +1,4 @@
-import os, io, ssl, json, time, base64, hashlib, urllib.request
+import os, io, ssl, json, time, html, base64, hashlib, urllib.request, bcrypt
 from datetime import datetime, timezone, timedelta
 import streamlit as st
 import pandas as pd
@@ -21,16 +21,16 @@ def ahora_ve():
     return datetime.now(TZ_VE)
 
 def encriptar_clave(clave: str) -> str:
-    sal = st.secrets.get("SECRET_SALT", "Carmelitas_2026_Seguridad")
-    combinada = f"{sal}:{clave.strip()}".encode("utf-8")
-    return hashlib.sha256(combinada).hexdigest()
+    return bcrypt.hashpw(clave.strip().encode("utf-8"), bcrypt.gensalt(rounds=12)).decode("utf-8")
 
 def verificar_clave(clave_ingresada: str, clave_guardada: str) -> bool:
-    if clave_guardada.startswith("TEMP:"): clave_guardada = clave_guardada[5:]
     cg = clave_guardada[5:] if clave_guardada.startswith("TEMP:") else clave_guardada
+    ci = clave_ingresada.strip()
+    if cg.startswith("$2b$") or cg.startswith("$2a$"):
+        return bcrypt.checkpw(ci.encode("utf-8"), cg.encode("utf-8"))
     if len(cg) == 64:
-        return encriptar_clave(clave_ingresada) == cg
-    return clave_ingresada.strip() == cg.strip()
+        return hashlib.sha256(ci.encode("utf-8")).hexdigest() == cg
+    return ci == cg.strip()
 
 def get_conn():
     return psycopg2.connect(
@@ -136,7 +136,7 @@ if not st.session_state.autenticado:
                             cr.execute("SELECT * FROM configuracion WHERE usuario_id = %s", (u_clean,))
                             user = cr.fetchone()
                             if user and verificar_clave(pin_in, user["clave_acceso"]):
-                                if not user["clave_acceso"].startswith("TEMP:") and not user["clave_acceso"].startswith("TEMP:") and len(user["clave_acceso"]) != 64:
+                                if not user["clave_acceso"].startswith("TEMP:") and not user["clave_acceso"].startswith("TEMP:") and not user["clave_acceso"].startswith("$2b$"):
                                     cr.execute(
                                         "UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s",
                                         (encriptar_clave(pin_in), u_clean)
@@ -228,7 +228,7 @@ def generar_recibo_html(mov, cfg):
     com = cfg.get("comunidad", "Comunidad Carmelitas").upper()
     res = cfg.get("responsable", "Ecónoma"); ced = cfg.get("cedula", "")
     lt, gt = chr(60), chr(62)
-    h = f"{lt}!DOCTYPE html{gt}{lt}html{gt}{lt}head{gt}{lt}meta charset=utf-8{gt}{lt}style{gt}@page{{size:letter;margin:8mm}}body{{font-family:Arial;background:#f4f1ea;padding:6px;margin:0}}.box{{max-width:720px;margin:auto;background:#fff;border:1.5px solid #5D4037;border-radius:8px;padding:12px 18px}}.hd{{text-align:center;border-bottom:1.5px solid #5D4037;padding-bottom:6px;margin-bottom:8px}}.top{{display:flex;justify-content:space-between;align-items:center;background:#faf6f0;border:1px solid #d7ccc8;padding:6px 12px;border-radius:5px;margin-bottom:8px;font-size:12px}}.mto{{border:1.5px dashed {col};padding:4px 12px;font-size:16px;font-weight:bold;color:{col};background:#fff}}table{{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11.5px}}td{{padding:3px 5px;border-bottom:1px solid #eee}}.l{{font-weight:bold;color:#4E342E;width:160px}}.nt{{background:#faf6f0;border-left:3px solid #5D4037;padding:5px 8px;font-style:italic;font-size:11px;margin-bottom:22px}}.fm{{display:flex;justify-content:space-around;text-align:center;margin-top:18px;font-size:11px}}.fc{{width:42%;border-top:1px solid #333;padding-top:4px}}.corte{{text-align:center;border-top:1px dashed #888;margin:10px auto 0 auto;max-width:720px;font-size:10px;color:#777;padding-top:2px}}@media print{{body{{background:#fff;padding:0}}}}{lt}/style{gt}{lt}/head{gt}{lt}body{gt}{lt}div class=box{gt}{lt}div class=hd{gt}{img}{lt}div style=font-size:14px;font-weight:bold;color:#3E2723{gt}{tit}{lt}/div{gt}{lt}div style=font-size:11px;font-weight:bold;color:#5D4037{gt}{com}{lt}/div{gt}{lt}/div{gt}{lt}div class=top{gt}{lt}div{gt}{lt}b{gt}Correlativo: N° {nro}{lt}/b{gt}{lt}br{gt}{lt}small{gt}Fecha y Hora: {mov['fecha']}{lt}/small{gt}{lt}/div{gt}{lt}div class=mto{gt}{mto}{lt}/div{gt}{lt}/div{gt}{lt}table{gt}{lt}tr{gt}{lt}td class=l{gt}Cuenta / Caja:{lt}/td{gt}{lt}td{gt}{mov['cuenta']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Factura / Referencia:{lt}/td{gt}{lt}td{gt}{ref}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Categoría Contable:{lt}/td{gt}{lt}td{gt}{mov['categoria']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Detalle / Concepto:{lt}/td{gt}{lt}td{gt}{mov['descripcion']}{lt}/td{gt}{lt}/tr{gt}{lt}/table{gt}{lt}div class=nt{gt}{nota}{lt}/div{gt}{lt}div class=fm{gt}{lt}div class=fc{gt}{lt}b{gt}Ecónoma ({res}){lt}/b{gt}{lt}br{gt}C.I.: {ced}{lt}/div{gt}{lt}div class=fc{gt}{lt}b{gt}{fder}{lt}/b{gt}{lt}/div{gt}{lt}/div{gt}{lt}/div{gt}{lt}div class=corte{gt}✂️ Cortar por la línea punteada para conservar la otra mitad de la hoja{lt}/div{gt}{lt}script{gt}window.onload=function(){{window.print()}}{lt}/script{gt}{lt}/body{gt}{lt}/html{gt}"
+    h = f"{lt}!DOCTYPE html{gt}{lt}html{gt}{lt}head{gt}{lt}meta charset=utf-8{gt}{lt}style{gt}@page{{size:letter;margin:8mm}}body{{font-family:Arial;background:#f4f1ea;padding:6px;margin:0}}.box{{max-width:720px;margin:auto;background:#fff;border:1.5px solid #5D4037;border-radius:8px;padding:12px 18px}}.hd{{text-align:center;border-bottom:1.5px solid #5D4037;padding-bottom:6px;margin-bottom:8px}}.top{{display:flex;justify-content:space-between;align-items:center;background:#faf6f0;border:1px solid #d7ccc8;padding:6px 12px;border-radius:5px;margin-bottom:8px;font-size:12px}}.mto{{border:1.5px dashed {col};padding:4px 12px;font-size:16px;font-weight:bold;color:{col};background:#fff}}table{{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:11.5px}}td{{padding:3px 5px;border-bottom:1px solid #eee}}.l{{font-weight:bold;color:#4E342E;width:160px}}.nt{{background:#faf6f0;border-left:3px solid #5D4037;padding:5px 8px;font-style:italic;font-size:11px;margin-bottom:22px}}.fm{{display:flex;justify-content:space-around;text-align:center;margin-top:18px;font-size:11px}}.fc{{width:42%;border-top:1px solid #333;padding-top:4px}}.corte{{text-align:center;border-top:1px dashed #888;margin:10px auto 0 auto;max-width:720px;font-size:10px;color:#777;padding-top:2px}}@media print{{body{{background:#fff;padding:0}}}}{lt}/style{gt}{lt}/head{gt}{lt}body{gt}{lt}div class=box{gt}{lt}div class=hd{gt}{img}{lt}div style=font-size:14px;font-weight:bold;color:#3E2723{gt}{tit}{lt}/div{gt}{lt}div style=font-size:11px;font-weight:bold;color:#5D4037{gt}{com}{lt}/div{gt}{lt}/div{gt}{lt}div class=top{gt}{lt}div{gt}{lt}b{gt}Correlativo: N° {nro}{lt}/b{gt}{lt}br{gt}{lt}small{gt}Fecha y Hora: {mov['fecha']}{lt}/small{gt}{lt}/div{gt}{lt}div class=mto{gt}{mto}{lt}/div{gt}{lt}/div{gt}{lt}table{gt}{lt}tr{gt}{lt}td class=l{gt}Cuenta / Caja:{lt}/td{gt}{lt}td{gt}{mov['cuenta']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Factura / Referencia:{lt}/td{gt}{lt}td{gt}{ref}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Categoría Contable:{lt}/td{gt}{lt}td{gt}{mov['categoria']}{lt}/td{gt}{lt}/tr{gt}{lt}tr{gt}{lt}td class=l{gt}Detalle / Concepto:{lt}/td{gt}{lt}td{gt}{html.escape(str(mov['descripcion']))}{lt}/td{gt}{lt}/tr{gt}{lt}/table{gt}{lt}div class=nt{gt}{nota}{lt}/div{gt}{lt}div class=fm{gt}{lt}div class=fc{gt}{lt}b{gt}Ecónoma ({res}){lt}/b{gt}{lt}br{gt}C.I.: {ced}{lt}/div{gt}{lt}div class=fc{gt}{lt}b{gt}{fder}{lt}/b{gt}{lt}/div{gt}{lt}/div{gt}{lt}/div{gt}{lt}div class=corte{gt}✂️ Cortar por la línea punteada para conservar la otra mitad de la hoja{lt}/div{gt}{lt}script{gt}window.onload=function(){{window.print()}}{lt}/script{gt}{lt}/body{gt}{lt}/html{gt}"
     return h.encode("utf-8")
 
 def generar_excel_bytes(rows, cfg):
