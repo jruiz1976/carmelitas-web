@@ -545,13 +545,13 @@ if uid == "admin_general":
                     if existe:
                         cr.execute(
                             "UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s, clave_acceso=%s WHERE usuario_id=%s",
-                            (c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + "TEMP:" + encriptar_clave(p_nueva), u_nuevo)
+                            (c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + encriptar_clave(p_nueva), u_nuevo)
                         )
                         msg = f"✅ Datos y clave actualizados para {u_nuevo}."
                     else:
                         cr.execute(
                             "INSERT INTO configuracion (usuario_id, comunidad, responsable, cedula, clave_acceso) VALUES (%s,%s,%s,%s,%s)",
-                            (u_nuevo, c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + "TEMP:" + encriptar_clave(p_nueva))
+                            (u_nuevo, c_nueva.strip(), r_nueva.strip(), ced_nueva.strip(), "TEMP:" + encriptar_clave(p_nueva))
                         )
                         msg = f"✅ Nueva sede {u_nuevo} creada correctamente."
                     cn.commit()
