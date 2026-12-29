@@ -827,7 +827,7 @@ with tab_g:
             gm3.metric("⚖️ Balance", f"{tot_i - tot_e:,.2f}")
             rows_g = [{"Categoría": m["categoria"], "Tipo": m["tipo"], "Monto": float(m["monto"])} for m in m_f]
             if tip_g == "Barras":
-                ch = alt.Chart(pd.DataFrame(rows_g)).mark_bar(cornerRadiusEnd=5, height=22).encode(x=alt.X("sum(Monto):Q", title="Monto"), y=alt.Y("Categoría:N", sort="-x", title=None), color=alt.Color("Tipo:N", scale=alt.Scale(domain=["Ingreso", "Egreso"], range=["#2E7D32", "#C62828"])), tooltip=["Categoría:N", "Tipo:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=260)
+                ch = alt.Chart(pd.DataFrame(rows_g)).mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5, width=42).encode(x=alt.X("Categoría:N", sort="-y", title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("sum(Monto):Q", title="Monto"), color=alt.Color("Tipo:N", scale=alt.Scale(domain=["Ingreso", "Egreso"], range=["#2E7D32", "#C62828"])), tooltip=["Categoría:N", "Tipo:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=280)
             else:
                 ch = alt.Chart(pd.DataFrame(rows_g)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("sum(Monto):Q"), color=alt.Color("Categoría:N"), tooltip=["Categoría:N", alt.Tooltip("sum(Monto):Q", format=",.2f")]).properties(height=280)
             st.altair_chart(ch, use_container_width=True)
