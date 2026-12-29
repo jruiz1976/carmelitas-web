@@ -950,7 +950,7 @@ with tab5:
         else:
             cn = get_conn(); cr = cn.cursor()
             cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_s.strip(), st.session_state.get('usuario', uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
-            cn.commit(); cn.close(); st.success(f"🔒 Mes {mes_s} cerrado."); st.rerun()
+            cn.commit(); cn.close(); st.toast(f"🔒 Mes {mes_s} cerrado y auditado.", icon="🔒"); st.rerun()
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s OR usuario_id='admin_general' ORDER BY mes_anio DESC", (uid,)); mcs = cr.fetchall(); cn.close()
     if mcs: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mcs))
 
