@@ -27,7 +27,8 @@ def verificar_clave(clave_ingresada: str, clave_guardada: str) -> bool:
     cg = clave_guardada[5:] if clave_guardada.startswith("TEMP:") else clave_guardada
     ci = clave_ingresada.strip()
     if cg.startswith("$2b$") or cg.startswith("$2a$"):
-        return bcrypt.checkpw(ci.encode("utf-8"), cg.encode("utf-8"))
+        try: return bcrypt.checkpw(ci.encode("utf-8"), cg.encode("utf-8"))
+        except Exception: return False
     if len(cg) == 64:
         return hashlib.sha256(ci.encode("utf-8")).hexdigest() == cg
     return ci == cg.strip()
