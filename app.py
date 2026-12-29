@@ -946,7 +946,7 @@ with tab_g:
             st.altair_chart(ch, use_container_width=True)
             cats_u = sorted(list(set(m["categoria"] for m in m_f)))
             items_p = [(cat, sum(float(m["monto"]) for m in m_f if m["categoria"]==cat), "#1565C0") for cat in cats_u]
-            png_s = generar_imagen_grafico(f"Resumen Visual - {nombre_comunidad}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p, tip_g)
+            png_s = generar_imagen_grafico(f"Resumen Visual - {st.session_state.get("usuario", uid)}", f"{cta_g} | {per_g} - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_p, tip_g)
             st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_s, file_name=f"Grafico_{uid}.png", mime="image/png")
         else:
             st.info("No hay movimientos registrados para este filtro todavía.")
