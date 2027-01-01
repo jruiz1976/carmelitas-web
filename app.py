@@ -31,23 +31,30 @@ def enviar_push_carmelitas(canal: str, titulo: str, mensaje: str):
     except Exception:
         pass
 
-def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
-    api_k = st.secrets.get("GEMINI_API_KEY", "")
+def consultar_agente_ia(prompt_usuario, contexto_sistema):
+    usos = int(st.session_state.get("ia_usos_sesion", 0))
+    if usos >= 15:
+        return "Has alcanzado el límite de 15 consultas de asistencia en esta sesión. Cierra sesión y vuelve a ingresar si requieres continuar."
+    st.session_state["ia_usos_sesion"] = usos + 1
+    api_k = str(st.secrets.get("GEMINI_API_KEY") or "").strip()
     if not api_k:
-        return "⚠️ Configure GEMINI_API_KEY en los Secretos de Streamlit para activar el Copiloto IA."
-    prompt = f"Eres el Auditor Contable de la Congregación Hermanas Carmelitas en Venezuela. Responde en español, con tono respetuoso y ejecutivo.\n\nDATOS:\n{contexto}\n\nSOLICITUD:\n{pregunta}"
-    payload = json.dumps({"contents":[{"parts":[{"text":prompt}]}]}).encode("utf-8")
-    dom = "gen" + "erativelanguage.googleapis" + ".com"
-    ult_e = ""
-    for mod in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]:
-        u = "https://" + dom + "/v1beta/models/" + mod + ":generateContent?key=" + api_k
-        try:
-            req = urllib.request.Request(u, data=payload, headers={"Content-Type":"application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=20) as r:
-                return json.loads(r.read().decode("utf-8"))["candidates"][0]["content"]["parts"][0]["text"]
-        except Exception as e:
-            ult_e = str(e)
-    return f"⚠️ Error Copiloto IA: {ult_e}"
+        return "⚠️ Falta configurar GEMINI_API_KEY en los Secrets de Streamlit Cloud."
+    payload = {"contents": [{"parts": [{"text": f"{contexto_sistema}\n\nConsulta del usuario:\n{prompt_usuario}"}]}]}
+    try:
+        r = None
+        for mod in ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"):
+            dom = ".".join(["generativelanguage", "googleapis", "com"]); u_m = "/".join(["https:", "", dom, "v1beta", "models", mod + ":generateContent?key=" + api_k])
+            r = requests.post(u_m, json=payload, timeout=20, verify=True)
+            if r.status_code == 200:
+                return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        return f"⚠️ El asistente no pudo responder (HTTP {r.status_code}): {r.text[:180]}"
+    except Exception as e:
+        return f"⚠️ Error de conexión con el Asistente IA: {e}"
+
+
+def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
+    ctx_hc = "Eres el Auditor Contable de la Congregación Hermanas Carmelitas en Venezuela. Responde en español, con tono respetuoso y ejecutivo.\n" + contexto
+    return consultar_agente_ia(pregunta, ctx_hc)
 
 def firmar_bio_hc(uid_b: str, hash_clave: str) -> str:
     return hmac.new(b"HC_BIO_2026_SECURE", f"{uid_b.strip().lower()}:{hash_clave}".encode(), hashlib.sha256).hexdigest()[:24]
