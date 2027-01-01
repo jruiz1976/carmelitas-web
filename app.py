@@ -35,7 +35,7 @@ def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
     api_k = st.secrets.get("GEMINI_API_KEY", "")
     if not api_k:
         return "⚠️ Configure GEMINI_API_KEY en los Secretos de Streamlit para activar el Copiloto IA."
-    u = f"https://googleapis.com/v1betamodelsgemini-2.5-flash:generateContent?key={api_k}"
+    u = f"https://genhttps://googleapis.com/v1betamodelsgemini-2.5-flash:generateContent?key={api_k}"
     prompt = f"Eres el Auditor Contable de la Congregación Hermanas Carmelitas en Venezuela. Responde en español, con tono respetuoso y ejecutivo.\n\nDATOS:\n{contexto}\n\nSOLICITUD:\n{pregunta}"
     try:
         req = urllib.request.Request(u, data=json.dumps({"contents":[{"parts":[{"text":prompt}]}]}).encode("utf-8"), headers={"Content-Type":"application/json"}, method="POST")
