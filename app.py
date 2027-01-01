@@ -560,10 +560,10 @@ if uid == "admin_general":
 
     if "msg_admin" in st.session_state:
         st.toast(st.session_state.pop("msg_admin"), icon="✅")
-    t_adm1, t_ia_adm, t_adm2, t_adm3, t_adm4 = st.tabs(["📊 Resumen por Sede", "🤖 Copiloto IA", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
+    t_ia_adm, t_adm1, t_adm2, t_adm3, t_adm4 = st.tabs(["🤖 Copiloto IA", "📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
 
     with t_ia_adm:
-        st.markdown("### 🤖 Copiloto Financiero IA — Auditoría de las 16 Comunidades")
+        st.markdown('<div style="background:linear-gradient(135deg,#0f296e 0%,#1e40af 100%);padding:22px 16px;border-radius:14px;text-align:center;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.25);"><div style="font-size:38px;line-height:1.1;margin-bottom:6px;">🤖</div><div style="color:#facc15;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;">INTELIGENCIA ARTIFICIAL ACTIVA 24/7</div><div style="color:#ffffff;font-size:20px;font-weight:800;">Copiloto Contable Institucional</div></div>', unsafe_allow_html=True)
         st.caption("Analiza saldos globales, liquidez por sede, gastos y solicita informes ejecutivos al instante.")
         ca1, ca2 = st.columns(2)
         q_adm = ""
@@ -827,8 +827,8 @@ if st.button("🔄 Actualizar Saldos y Tasa BCV", use_container_width=True):
 st.divider()
 if "msg_sede" in st.session_state:
     st.toast(st.session_state.pop("msg_sede"), icon="✅")
-tab1, tab2, tab3, tab4, tab_g, tab_ia, tab5 = st.tabs([
-    "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "📈 Gráficos", "🤖 Copiloto IA", "⚙️ Configuración"
+tab_ia, tab1, tab2, tab3, tab4, tab_g, tab5 = st.tabs([
+    "🤖 Copiloto IA", "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "📈 Gráficos", "⚙️ Configuración"
 ])
 
 with tab1:
@@ -1035,7 +1035,7 @@ with tab_g:
         st.info("Registra tu primer movimiento para ver los gráficos.")
 
 with tab_ia:
-    st.markdown(f"### 🤖 Copiloto Contable IA — {cfg['comunidad']}")
+    st.markdown('<div style="background:linear-gradient(135deg,#0f296e 0%,#1e40af 100%);padding:22px 16px;border-radius:14px;text-align:center;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.25);"><div style="font-size:38px;line-height:1.1;margin-bottom:6px;">🤖</div><div style="color:#facc15;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;">INTELIGENCIA ARTIFICIAL ACTIVA 24/7</div><div style="color:#ffffff;font-size:20px;font-weight:800;">Copiloto Contable Institucional</div></div>', unsafe_allow_html=True)
     st.caption("Asistente inteligente para analizar ingresos, gastos por obra/fondo y redactar resúmenes para la Madre General.")
     cs1, cs2 = st.columns(2)
     q_sd = ""
