@@ -57,6 +57,41 @@ def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
     ctx_hc = "Eres el Auditor Contable de la Congregación Hermanas Carmelitas en Venezuela. Responde en español, con tono respetuoso y ejecutivo.\n" + contexto
     return consultar_agente_ia(pregunta, ctx_hc)
 
+def generar_pdf_informe_ia(titulo_doc: str, comunidad_nom: str, responsable_nom: str, contenido_md: str) -> bytes:
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    # Encabezado institucional Carmelita
+    pdf.set_fill_color(93, 64, 55)
+    pdf.rect(0, 0, 210, 28, 'F')
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font("Arial", "B", 13)
+    pdf.set_xy(10, 7)
+    pdf.cell(0, 6, "CONGREGACION HERMANAS CARMELITAS - VENEZUELA".encode("latin-1","replace").decode("latin-1"), ln=True, align="C")
+    pdf.set_font("Arial", "", 9)
+    pdf.cell(0, 5, f"{titulo_doc} | {comunidad_nom}".encode("latin-1","replace").decode("latin-1"), ln=True, align="C")
+    pdf.set_text_color(30, 30, 30)
+    pdf.set_xy(12, 34)
+    pdf.set_font("Arial", "I", 9)
+    pdf.cell(0, 5, f"Emitido: {datetime.now(TZ_VE).strftime('%d/%m/%Y %I:%M %p')} | Responsable: {responsable_nom}".encode("latin-1","replace").decode("latin-1"), ln=True)
+    pdf.ln(3)
+    # Limpiar markdown basico para lectura impecable en PDF
+    limpio = contenido_md.replace("**", "").replace("### ", "").replace("## ", "").replace("# ", "").replace("* ", "- ")
+    for linea in limpio.splitlines():
+        txt_l = linea.strip()
+        if not txt_l:
+            pdf.ln(3)
+            continue
+        if txt_l[0].isdigit() and "." in txt_l[:3]:
+            pdf.set_font("Arial", "B", 11)
+            pdf.set_text_color(93, 64, 55)
+            pdf.multi_cell(0, 6, txt_l.encode("latin-1","replace").decode("latin-1"))
+            pdf.set_text_color(30, 30, 30)
+        else:
+            pdf.set_font("Arial", "", 10)
+            pdf.multi_cell(0, 5.5, txt_l.encode("latin-1","replace").decode("latin-1"))
+    return pdf.output(dest="S").encode("latin-1", "replace")
+
 def firmar_bio_hc(uid_b: str, hash_clave: str) -> str:
     return hmac.new(b"HC_BIO_2026_SECURE", f"{uid_b.strip().lower()}:{hash_clave}".encode(), hashlib.sha256).hexdigest()[:24]
 
