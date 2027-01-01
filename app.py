@@ -560,8 +560,26 @@ if uid == "admin_general":
 
     if "msg_admin" in st.session_state:
         st.toast(st.session_state.pop("msg_admin"), icon="✅")
-    t_adm1, t_adm2, t_adm3, t_adm4 = st.tabs(["📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
+    t_adm1, t_ia_adm, t_adm2, t_adm3, t_adm4 = st.tabs(["📊 Resumen por Sede", "🤖 Copiloto IA", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
 
+    with t_ia_adm:
+        st.markdown("### 🤖 Copiloto Financiero IA — Auditoría de las 16 Comunidades")
+        st.caption("Analiza saldos globales, liquidez por sede, gastos y solicita informes ejecutivos al instante.")
+        ca1, ca2 = st.columns(2)
+        q_adm = ""
+        if ca1.button("📊 Informe Ejecutivo General (16 Sedes)", type="primary", use_container_width=True, key="q_ia_a1"):
+            q_adm = "Genera un informe ejecutivo completo de las 16 comunidades: liquidez total en Bs. y Divisas, sedes con mayor disponibilidad, sedes en cero o bajas de fondos y 3 recomendaciones para la Madre General."
+        if ca2.button("⚠️ Detectar Alertas y Desbalances", use_container_width=True, key="q_ia_a2"):
+            q_adm = "Revisa los saldos de todas las sedes e identifica cualquier desbalance entre efectivo, banco y divisas o comunidades sin movimientos recientes."
+        q_lib_a = st.text_input("💬 O escribe una consulta contable específica para la IA:", placeholder="Ej: ¿Qué porcentaje del efectivo total tiene la comunidad de Cumaná?", key="in_ia_a")
+        if st.button("🚀 Consultar al Copiloto IA", use_container_width=True, key="btn_go_ia_a") and q_lib_a.strip():
+            q_adm = q_lib_a.strip()
+        if q_adm:
+            with st.spinner("Auditando contabilidad de la congregación..."):
+                res_ia = f"Tasa BCV: {t_str}\nTotales Globales: {totales_globales}\nDetalle por Sede:\n" + "\n".join(f"- {d['Comunidad']} ({d['Usuario']}): Efectivo Bs.{d['Caja Efectivo (Bs.)']:,.2f} | Banco Bs.{d['Banco (Bs.)']:,.2f} | Divisas ${d['Caja Divisas ($)']:,.2f}" for d in resumen_sedes.values())
+                st.session_state["ia_hc_adm"] = consultar_ia_carmelitas(q_adm, res_ia)
+        if st.session_state.get("ia_hc_adm"):
+            st.markdown(f"<div style='background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;border-left:6px solid #2E7D32;font-size:15px;line-height:1.55;margin-top:10px;'>{st.session_state['ia_hc_adm']}</div>", unsafe_allow_html=True)
     with t_adm1:
         if resumen_sedes:
             filas_df = []
@@ -809,8 +827,8 @@ if st.button("🔄 Actualizar Saldos y Tasa BCV", use_container_width=True):
 st.divider()
 if "msg_sede" in st.session_state:
     st.toast(st.session_state.pop("msg_sede"), icon="✅")
-tab1, tab2, tab3, tab4, tab_g, tab5 = st.tabs([
-    "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "📈 Gráficos", "⚙️ Configuración"
+tab1, tab2, tab3, tab4, tab_g, tab_ia, tab5 = st.tabs([
+    "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "📈 Gráficos", "🤖 Copiloto IA", "⚙️ Configuración"
 ])
 
 with tab1:
@@ -1016,6 +1034,24 @@ with tab_g:
     else:
         st.info("Registra tu primer movimiento para ver los gráficos.")
 
+with tab_ia:
+    st.markdown(f"### 🤖 Copiloto Contable IA — {cfg['comunidad']}")
+    st.caption("Asistente inteligente para analizar ingresos, gastos por obra/fondo y redactar resúmenes para la Madre General.")
+    cs1, cs2 = st.columns(2)
+    q_sd = ""
+    if cs1.button("📋 Resumen Financiero del Mes", type="primary", use_container_width=True, key="q_ia_s1"):
+        q_sd = "Haz un resumen ejecutivo claro de los ingresos, egresos y saldos actuales de esta comunidad, destacando en qué categorías y fondos se concentró el gasto."
+    if cs2.button("💡 Recomendaciones de Ahorro y Control", use_container_width=True, key="q_ia_s2"):
+        q_sd = "Analiza los últimos movimientos de esta comunidad y da 3 recomendaciones prácticas de control administrativo y cuidado de fondos para la Ecónoma."
+    q_lib_s = st.text_input("💬 O pregúntale algo al Copiloto Contable:", placeholder="Ej: ¿Cuánto gastamos en Alimentación y Salud este mes?", key="in_ia_s")
+    if st.button("🚀 Consultar al Copiloto IA", use_container_width=True, key="btn_go_ia_s") and q_lib_s.strip():
+        q_sd = q_lib_s.strip()
+    if q_sd:
+        with st.spinner("Analizando libro diario de la comunidad..."):
+            ctxs = f"Comunidad: {cfg['comunidad']} | Ecónoma: {cfg.get('responsable','')} | BCV: {t_str} | Saldos: {saldos}\nÚltimos 35 movimientos:\n" + "\n".join(f"- {m['fecha']} | {m['tipo']} | {m['categoria']} ({m.get('fondo','Fondo General')}): {m['monto']} en {m['cuenta']} ({m['descripcion']})" for m in movs[:35])
+            st.session_state["ia_hc_sd"] = consultar_ia_carmelitas(q_sd, ctxs)
+    if st.session_state.get("ia_hc_sd"):
+        st.markdown(f"<div style='background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;border-left:6px solid #5D4037;font-size:15px;line-height:1.55;margin-top:10px;'>{st.session_state['ia_hc_sd']}</div>", unsafe_allow_html=True)
 with tab5:
 
     st.divider()
