@@ -639,6 +639,30 @@ if uid == "admin_general":
                 st.session_state["ia_hc_adm"] = consultar_ia_carmelitas(q_adm, res_ia)
         if st.session_state.get("ia_hc_adm"):
             st.markdown(f"<div style='background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;border-left:6px solid #2E7D32;font-size:15px;line-height:1.55;margin-top:10px;'>{st.session_state['ia_hc_adm']}</div>", unsafe_allow_html=True)
+        st.divider()
+        st.markdown("#### 📥 Bandeja de Informes Recibidos de las Comunidades")
+        try:
+            cn_bi = get_conn(); cr_bi = cn_bi.cursor()
+            cr_bi.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
+            cn_bi.commit()
+            cr_bi.execute("SELECT * FROM informes_ia ORDER BY id DESC LIMIT 25")
+            lista_inf = cr_bi.fetchall()
+            cn_bi.close()
+        except Exception:
+            lista_inf = []
+        if not lista_inf:
+            st.info("Aún no hay informes enviados por las comunidades en esta bandeja.")
+        for inf in lista_inf:
+            with st.expander(f"📜 {inf['fecha']} | {inf['comunidad']} ({inf['responsable']})"):
+                st.markdown(f"<div style='background:#ffffff;color:#1e293b;padding:16px;border-radius:8px;border-left:5px solid #5D4037;'>\n\n{inf['contenido']}\n\n</div>", unsafe_allow_html=True)
+                c_b1, c_b2 = st.columns(2)
+                pdf_b = generar_pdf_informe_ia("INFORME RECIBIDO DE COMUNIDAD", inf["comunidad"], inf["responsable"], inf["contenido"])
+                c_b1.download_button("📄 Descargar PDF", data=pdf_b, file_name=f"Informe_{inf['usuario_id']}_{inf['id']}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_b_inf_{inf['id']}")
+                if c_b2.button("🗑️ Archivar / Quitar de Bandeja", use_container_width=True, key=f"del_b_inf_{inf['id']}"):
+                    cn_d = get_conn(); cr_d = cn_d.cursor()
+                    cr_d.execute("DELETE FROM informes_ia WHERE id=%s", (int(inf["id"]),))
+                    cn_d.commit(); cn_d.close(); st.rerun()
+
     with t_adm1:
         if resumen_sedes:
             filas_df = []
@@ -1120,6 +1144,13 @@ with tab_ia:
             pdf_bytes = generar_pdf_informe_ia("INFORME FINANCIERO IA", cfg["comunidad"], cfg.get("responsable", "Ecónoma"), txt_rep)
             b_ia1.download_button("📄 Descargar Informe PDF", data=pdf_bytes, file_name=f"Informe_IA_{uid}_{datetime.now(TZ_VE).strftime('%Y%m%d')}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_pdf_ia_{id(txt_rep)}")
             if b_ia2.button("📤 Enviar a la Madre General", type="primary", use_container_width=True, key=f"snd_mg_ia_{id(txt_rep)}"):
+                try:
+                    cn_i = get_conn(); cr_i = cn_i.cursor()
+                    cr_i.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
+                    cr_i.execute("INSERT INTO informes_ia (fecha, usuario_id, comunidad, responsable, contenido) VALUES (%s, %s, %s, %s, %s)", (datetime.now(TZ_VE).strftime("%d/%m/%Y %I:%M %p"), uid, cfg["comunidad"], cfg.get("responsable", "Ecónoma"), txt_rep))
+                    cn_i.commit(); cn_i.close()
+                except Exception:
+                    pass
                 enviar_push_carmelitas(canal_push_sede("admin_general"), f"Informe IA: {cfg['comunidad']}", f"La Ecónoma {cfg.get('responsable','')} ({cfg['comunidad']}) envió un Informe Ejecutivo IA.\n\n{txt_rep[:300]}...")
                 st.session_state["ia_hc_sd"] = None
                 st.session_state["msg_ia_mg_ok"] = "✅ Informe enviado correctamente a la Madre General (Notificación Push entregada)."
