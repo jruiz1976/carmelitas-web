@@ -966,7 +966,7 @@ with tab3:
         opciones = {"-- Seleccione un recibo de la lista --": None}
         for m in filtrados:
             opciones[f"Recibo #{int(m['nro_recibo']):04d} | {m['fecha']} | {m['descripcion'][:28]} ({formatear_moneda(m['monto'], m['cuenta'])})"] = m
-        sel_txt = st.selectbox("Paso 1: Elija el movimiento que desea descargar o eliminar:", list(opciones.keys()), key='sel_mov_historial')
+        sel_txt = st.selectbox("Paso 1: Elija el movimiento que desea consultar, editar o anular:", list(opciones.keys()), key='sel_mov_historial')
         mov_sel = opciones[sel_txt]
         if mov_sel is not None:
             st.info(f"📌 Seleccionado: **Recibo #{int(mov_sel['nro_recibo']):04d}** - {mov_sel['descripcion']} ({formatear_moneda(mov_sel['monto'], mov_sel['cuenta'])})")
@@ -981,7 +981,7 @@ with tab3:
                     st.session_state['editar_mov_id'] = mov_sel['id']
                     st.session_state.pop('confirmar_del_id', None)
             with c_acc3:
-                if not mes_esta_cerrado(uid, mov_sel["fecha"]) and st.button(f"🗑️ Eliminar #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
+                if not mes_esta_cerrado(uid, mov_sel["fecha"]) and not str(mov_sel["descripcion"]).startswith("[ANULADO]") and st.button(f"🚫 Anular #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
                     st.session_state['confirmar_del_id'] = mov_sel['id']
                     st.session_state.pop('editar_mov_id', None)
             if st.session_state.get('editar_mov_id') == mov_sel['id']:
