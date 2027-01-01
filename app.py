@@ -58,39 +58,32 @@ def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
     return consultar_agente_ia(pregunta, ctx_hc)
 
 def generar_pdf_informe_ia(titulo_doc: str, comunidad_nom: str, responsable_nom: str, contenido_md: str) -> bytes:
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.set_auto_page_break(auto=True, margin=15)
-    # Encabezado institucional Carmelita
-    pdf.set_fill_color(93, 64, 55)
-    pdf.rect(0, 0, 210, 28, 'F')
-    pdf.set_text_color(255, 255, 255)
-    pdf.set_font("Arial", "B", 13)
-    pdf.set_xy(10, 7)
-    pdf.cell(0, 6, "CONGREGACION HERMANAS CARMELITAS - VENEZUELA".encode("latin-1","replace").decode("latin-1"), ln=True, align="C")
-    pdf.set_font("Arial", "", 9)
-    pdf.cell(0, 5, f"{titulo_doc} | {comunidad_nom}".encode("latin-1","replace").decode("latin-1"), ln=True, align="C")
-    pdf.set_text_color(30, 30, 30)
-    pdf.set_xy(12, 34)
-    pdf.set_font("Arial", "I", 9)
-    pdf.cell(0, 5, f"Emitido: {datetime.now(TZ_VE).strftime('%d/%m/%Y %I:%M %p')} | Responsable: {responsable_nom}".encode("latin-1","replace").decode("latin-1"), ln=True)
-    pdf.ln(3)
-    # Limpiar markdown basico para lectura impecable en PDF
-    limpio = contenido_md.replace("**", "").replace("### ", "").replace("## ", "").replace("# ", "").replace("* ", "- ")
+    from reportlab.lib.pagesizes import letter
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib import colors
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=letter, leftMargin=45, rightMargin=45, topMargin=40, bottomMargin=40)
+    styles = getSampleStyleSheet()
+    st_tit = ParagraphStyle("TitHC", parent=styles["Heading1"], fontSize=14, textColor=colors.HexColor("#5D4037"), alignment=1, spaceAfter=4)
+    st_sub = ParagraphStyle("SubHC", parent=styles["Normal"], fontSize=9.5, textColor=colors.HexColor("#555555"), alignment=1, spaceAfter=14)
+    st_h2  = ParagraphStyle("H2HC", parent=styles["Heading2"], fontSize=11.5, textColor=colors.HexColor("#5D4037"), spaceBefore=10, spaceAfter=4)
+    st_bod = ParagraphStyle("BodHC", parent=styles["Normal"], fontSize=10, leading=14.5, textColor=colors.HexColor("#1e293b"), spaceAfter=5)
+    story = [
+        Paragraph("CONGREGACIÓN HERMANAS CARMELITAS — VENEZUELA", st_tit),
+        Paragraph(f"{titulo_doc} | {comunidad_nom} | Emitido: {datetime.now(TZ_VE).strftime('%d/%m/%Y %I:%M %p')} ({responsable_nom})", st_sub)
+    ]
+    limpio = contenido_md.replace("**", "").replace("### ", "").replace("## ", "").replace("# ", "").replace("* ", "• ")
     for linea in limpio.splitlines():
-        txt_l = linea.strip()
-        if not txt_l:
-            pdf.ln(3)
-            continue
-        if txt_l[0].isdigit() and "." in txt_l[:3]:
-            pdf.set_font("Arial", "B", 11)
-            pdf.set_text_color(93, 64, 55)
-            pdf.multi_cell(0, 6, txt_l.encode("latin-1","replace").decode("latin-1"))
-            pdf.set_text_color(30, 30, 30)
+        t = linea.strip().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        if not t:
+            story.append(Spacer(1, 6))
+        elif t[0].isdigit() and "." in t[:3]:
+            story.append(Paragraph(f"<b>{t}</b>", st_h2))
         else:
-            pdf.set_font("Arial", "", 10)
-            pdf.multi_cell(0, 5.5, txt_l.encode("latin-1","replace").decode("latin-1"))
-    return pdf.output(dest="S").encode("latin-1", "replace")
+            story.append(Paragraph(t, st_bod))
+    doc.build(story)
+    return buf.getvalue()
 
 def firmar_bio_hc(uid_b: str, hash_clave: str) -> str:
     return hmac.new(b"HC_BIO_2026_SECURE", f"{uid_b.strip().lower()}:{hash_clave}".encode(), hashlib.sha256).hexdigest()[:24]
