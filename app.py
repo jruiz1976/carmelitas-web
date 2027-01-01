@@ -18,6 +18,41 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
+import hmac, streamlit.components.v1 as components
+
+def canal_push_sede(usuario_id: str) -> str:
+    return "hc_" + hashlib.sha256(f"CARMELITAS_2026_{usuario_id.strip().lower()}".encode()).hexdigest()[:12]
+
+def enviar_push_carmelitas(canal: str, titulo: str, mensaje: str):
+    u = "https://ntfy.sh/" + canal
+    try:
+        req = urllib.request.Request(u, data=mensaje[:450].encode("utf-8"), headers={"Title": titulo.encode("latin-1","replace").decode("latin-1"), "Priority": "high", "Tags": "bell"}, method="POST")
+        urllib.request.urlopen(req, timeout=5)
+    except Exception:
+        pass
+
+def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
+    api_k = st.secrets.get("GEMINI_API_KEY", "")
+    if not api_k:
+        return "⚠️ Configure GEMINI_API_KEY en los Secretos de Streamlit para activar el Copiloto IA."
+    u = f"https://https://googleapis.com/v1betamodelsgemini-2.5-flash:generateContent?key={api_k}"
+    prompt = f"Eres el Auditor Contable de la Congregación Hermanas Carmelitas en Venezuela. Responde en español, con tono respetuoso y ejecutivo.\n\nDATOS:\n{contexto}\n\nSOLICITUD:\n{pregunta}"
+    try:
+        req = urllib.request.Request(u, data=json.dumps({"contents":[{"parts":[{"text":prompt}]}]}).encode("utf-8"), headers={"Content-Type":"application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read().decode("utf-8"))["candidates"][0]["content"]["parts"][0]["text"]
+    except Exception as e:
+        return f"⚠️ Error Copiloto IA: {e}"
+
+def firmar_bio_hc(uid_b: str, hash_clave: str) -> str:
+    return hmac.new(b"HC_BIO_2026_SECURE", f"{uid_b.strip().lower()}:{hash_clave}".encode(), hashlib.sha256).hexdigest()[:24]
+
+def widget_biometria_hc(modo: str, uid_b: str = "", firma: str = ""):
+    ujs, fjs = json.dumps(uid_b.strip().lower()), json.dumps(firma)
+    if modo == "registrar":
+        components.html(f'<button id="br" style="background:#2E7D32;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Vincular Huella / FaceID</button><p id="sb" style="font-size:12px;color:#aaa;text-align:center;"></p><script>document.getElementById("br").onclick=async()=>{{const s=document.getElementById("sb");try{{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const c=await navigator.credentials.create({{publicKey:{{challenge:ch,rp:{{name:"Hermanas Carmelitas"}},user:{{id:new TextEncoder().encode({ujs}),name:{ujs},displayName:{ujs}}},pubKeyCredParams:[{{type:"public-key",alg:-7}},{{type:"public-key",alg:-257}}],authenticatorSelection:{{authenticatorAttachment:"platform",userVerification:"required"}},timeout:60000}}}});if(c){{localStorage.setItem("hc_bu",{ujs});localStorage.setItem("hc_bs",{fjs});s.innerText="✅ Huella vinculada.";}}}}catch(e){{s.innerText="Error: "+e.message;}}}};</script>', height=80)
+    else:
+        components.html('<div id="bx" style="display:none;"><button id="bl" style="background:#1565C0;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Entrar con Huella / FaceID</button></div><script>const u=localStorage.getItem("hc_bu"),s=localStorage.getItem("hc_bs");if(u&&s&&window.PublicKeyCredential){document.getElementById("bx").style.display="block";document.getElementById("bl").innerText="👆 Entrar con Huella ("+u+")";}document.getElementById("bl").onclick=async()=>{try{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const a=await navigator.credentials.get({publicKey:{challenge:ch,userVerification:"required",timeout:60000}});if(a){const url=new URL(window.parent.location.href);url.searchParams.set("bio_u",u);url.searchParams.set("bio_s",s);window.parent.location.href=url.toString();}}catch(e){}};</script>', height=65)
 TZ_VE = timezone(timedelta(hours=-4))
 def ahora_ve():
     return datetime.now(TZ_VE)
@@ -457,7 +492,7 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
         nc2 = st.text_input("Confirmar Nueva Clave:", type="password")
         if st.form_submit_button("✅ Guardar y Entrar", type="primary", use_container_width=True):
             cn_v = get_conn(); cr_v = cn_v.cursor(); cr_v.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id = %s", (uid,)); rv = cr_v.fetchone(); cn_v.close()
-            if len(nc1.strip()) < 4 or nc1.strip() != nc2.strip(): st.error("❌ Las claves no coinciden o son muy cortas.")
+            if not validar_clave_bancaria(nc1)[0] or nc1.strip() != nc2.strip(): st.error("❌ Clave débil o no coincide (mín. 8 chars, Mayús, minús, número y símbolo).")
             elif rv and verificar_clave(nc1, rv["clave_acceso"]): st.error("❌ La nueva clave debe ser diferente a la clave temporal.")
             else:
                 cn = get_conn(); cr = cn.cursor()
@@ -554,7 +589,7 @@ if uid == "admin_general":
                         v_tot = float(str(f["Divisas ($)"]).replace("$ ","").replace(".","").replace(",","."))
                         lbl = f"{chr(36)} {v_tot:,.2f}"
                     if v_tot > 0:
-                        rows_a.append({"Comunidad": f["Comunidad"], "Saldo": v_tot, "Etiqueta": {lbl}})
+                        rows_a.append({"Comunidad": f["Comunidad"], "Saldo": v_tot, "Etiqueta": lbl})
                 if rows_a:
                     if est_adm == "Barras con Etiquetas":
                         ch_a = alt.Chart(pd.DataFrame(rows_a)).mark_bar(cornerRadiusTopLeft=6, cornerRadiusTopRight=6, width=48, color="#6D4C41").encode(x=alt.X("Comunidad:N", sort="-y", title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("Saldo:Q", title="Saldo"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
@@ -562,7 +597,7 @@ if uid == "admin_general":
                     else:
                         pie = alt.Chart(pd.DataFrame(rows_a)).mark_arc(innerRadius=55, outerRadius=105).encode(theta=alt.Theta("Saldo:Q"), color=alt.Color("Comunidad:N"), tooltip=["Comunidad:N", "Etiqueta:N"]).properties(height=280)
                         st.altair_chart(pie, use_container_width=True)
-                    ifelse = True
+                    
                     items_a = [(r["Comunidad"], r["Saldo"], "#6D4C41" if "Bolívares" in mon_adm else "#2E7D32") for r in rows_a]
                     png_a = generar_imagen_grafico(f"Comparativa por Comunidad - {mon_adm}", f"Congregación Hermanas Carmelitas - {ahora_ve().strftime('%d/%m/%Y %H:%M')}", items_a, est_adm)
                     st.download_button("🖨️ Descargar Gráfico Imprimible (PNG)", data=png_a, file_name="Grafico_Consolidado_Carmelitas.png", mime="image/png")
@@ -701,6 +736,29 @@ if uid == "admin_general":
                 if not ra or not verificar_clave(ca, ra["clave_acceso"]): st.error("❌ Clave actual incorrecta."); cn.close()
                 elif len(cn1.strip()) < 4 or cn1.strip() != cn2.strip(): st.warning("⚠️ Verifique la nueva clave (mín. 4 caracteres)."); cn.close()
                 else: cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(cn1), "admin_general")); cn.commit(); cn.close(); st.success("✅ Clave actualizada.")
+        st.divider()
+        st.markdown("#### 🤖 Copiloto Financiero IA (16 Comunidades)")
+        if st.button("🧠 Generar Informe Ejecutivo IA", type="primary", use_container_width=True, key="btn_ia_adm"):
+            with st.spinner("Auditando congregación..."):
+                res_ia = f"BCV: {t_str} | Totales: {totales_globales}\n" + "\n".join(f"- {d['Comunidad']}: Efec Bs.{d['Caja Efectivo (Bs.)']:,.2f} | Bco Bs.{d['Banco (Bs.)']:,.2f} | Div " for d in resumen_sedes.values())
+                st.session_state["ia_hc_adm"] = consultar_ia_carmelitas("Analiza la salud financiera de las 16 comunidades y da 3 recomendaciones ejecutivas.", res_ia)
+        if st.session_state.get("ia_hc_adm"):
+            st.markdown(f"<div style='background:#fff;color:#0f172a;padding:15px;border-radius:10px;border-left:5px solid #2E7D32;'>{st.session_state['ia_hc_adm']}</div>", unsafe_allow_html=True)
+        st.divider()
+        st.markdown("#### 🔔 Circulares Push (ntfy)")
+        cmg = canal_push_sede("admin_general")
+        st.info(f"📲 Canal Madre General: {cmg} (https://ntfy.sh/{cmg})")
+        with st.form("f_push_adm", clear_on_submit=True):
+            dp = st.selectbox("Destino:", ["🌐 Todas las Comunidades"] + [f"{s['comunidad']} ({s['usuario_id']})" for s in sedes])
+            tp = st.text_input("Título:", value="Circular Madre General")
+            mp = st.text_area("Mensaje:")
+            if st.form_submit_button("📢 Enviar Push", use_container_width=True) and mp.strip():
+                if dp.startswith("🌐"):
+                    for s_it in sedes: enviar_push_carmelitas(canal_push_sede(s_it["usuario_id"]), tp, mp)
+                else: enviar_push_carmelitas(canal_push_sede(dp.split("(")[-1].replace(")","").strip()), tp, mp)
+                st.success("✅ Push enviado.")
+        cn_ba = get_conn(); cr_ba = cn_ba.cursor(); cr_ba.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id='admin_general'"); rba = cr_ba.fetchone(); cn_ba.close()
+        if rba: widget_biometria_hc("registrar", "admin_general", firmar_bio_hc("admin_general", rba["clave_acceso"]))
 
     st.stop()
 
@@ -835,15 +893,18 @@ with tab3:
         mov_sel = opciones[sel_txt]
         if mov_sel is not None:
             st.info(f"📌 Seleccionado: **Recibo #{int(mov_sel['nro_recibo']):04d}** - {mov_sel['descripcion']} ({formatear_moneda(mov_sel['monto'], mov_sel['cuenta'])})")
+            if mov_sel.get('foto_b64'):
+                with st.expander('🖼️ Ver Capture / Factura Adjunta'):
+                    st.image(base64.b64decode(mov_sel['foto_b64']), use_container_width=True)
             c_acc1, c_acc2, c_acc3 = st.columns(3)
             with c_acc1:
                 st.download_button(f"🧾 Comprobante #{int(mov_sel['nro_recibo']):04d}", data=generar_recibo_html(mov_sel, cfg), file_name=f"Comprobante_{int(mov_sel['nro_recibo']):04d}_{uid}.html", mime='text/html', type='primary', use_container_width=True)
             with c_acc2:
-                if st.button(f"✏️ Editar #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
+                if not mes_esta_cerrado(uid, mov_sel["fecha"]) and st.button(f"✏️ Editar #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
                     st.session_state['editar_mov_id'] = mov_sel['id']
                     st.session_state.pop('confirmar_del_id', None)
             with c_acc3:
-                if st.button(f"🗑️ Eliminar #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
+                if not mes_esta_cerrado(uid, mov_sel["fecha"]) and st.button(f"🗑️ Eliminar #{int(mov_sel['nro_recibo']):04d}", use_container_width=True):
                     st.session_state['confirmar_del_id'] = mov_sel['id']
                     st.session_state.pop('editar_mov_id', None)
             if st.session_state.get('editar_mov_id') == mov_sel['id']:
@@ -966,7 +1027,7 @@ with tab5:
         else:
             cn = get_conn(); cr = cn.cursor()
             cr.execute("INSERT INTO meses_cerrados (usuario_id, mes_anio, cerrado_por, fecha_cierre) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (uid, mes_s.strip(), st.session_state.get('usuario', uid), ahora_ve().strftime("%d/%m/%Y %H:%M")))
-            cn.commit(); cn.close(); st.toast(f"🔒 Mes {mes_s} cerrado y auditado.", icon="🔒"); st.rerun()
+            cn.commit(); cn.close(); enviar_push_carmelitas(canal_push_sede("admin_general"), f"Cierre de Mes: {cfg['comunidad']}", f"{cfg['comunidad']} ({uid}) cerró {mes_s.strip()}"); st.toast(f"🔒 Mes {mes_s} cerrado y notificado.", icon="🔒"); st.rerun()
     cn = get_conn(); cr = cn.cursor(); cr.execute("SELECT mes_anio, fecha_cierre FROM meses_cerrados WHERE usuario_id=%s OR usuario_id='admin_general' ORDER BY mes_anio DESC", (uid,)); mcs = cr.fetchall(); cn.close()
     if mcs: st.info("🔒 **Meses cerrados:** " + ", ".join(f"{r['mes_anio']} ({r['fecha_cierre']})" for r in mcs))
 
@@ -995,5 +1056,17 @@ with tab5:
                 cr.execute('UPDATE configuracion SET comunidad=%s, responsable=%s, cedula=%s WHERE usuario_id=%s', (n_com.strip(), n_res.strip(), n_ced.strip(), uid))
                 st.session_state['msg_sede'] = "✅ Datos de la comunidad actualizados con éxito."
             cn.commit(); cn.close(); st.cache_data.clear(); st.rerun()
+    st.divider()
+    st.markdown("#### 🤖 Copiloto Contable IA y Alertas Push")
+    if st.button("🧠 Analizar Finanzas de mi Comunidad con IA", use_container_width=True, key="btn_ia_sd"):
+        with st.spinner("Analizando movimientos..."):
+            ctxs = f"Comunidad: {cfg['comunidad']} | BCV: {t_str} | Saldos: {saldos}\n" + "\n".join(f"- {m['fecha']} | {m['tipo']} | {m['categoria']}: {m['monto']} ({m['cuenta']})" for m in movs[:25])
+            st.session_state["ia_hc_sd"] = consultar_ia_carmelitas("Resume ingresos, gastos y da recomendaciones prácticas para la Ecónoma.", ctxs)
+    if st.session_state.get("ia_hc_sd"):
+        st.markdown(f"<div style='background:#fff;color:#0f172a;padding:15px;border-radius:10px;border-left:5px solid #5D4037;'>{st.session_state['ia_hc_sd']}</div>", unsafe_allow_html=True)
+    csd = canal_push_sede(uid)
+    st.info(f"📲 Canal Push Comunidad: **{csd}** (https://ntfy.sh/{csd}) — En Android toque **Corregir ahora** en batería.")
+    cn_bs = get_conn(); cr_bs = cn_bs.cursor(); cr_bs.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id=%s", (uid,)); rbs = cr_bs.fetchone(); cn_bs.close()
+    if rbs: widget_biometria_hc("registrar", uid, firmar_bio_hc(uid, rbs["clave_acceso"]))
 
 st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
