@@ -59,7 +59,7 @@ def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
 
 def generar_pdf_informe_ia(titulo_doc: str, comunidad_nom: str, responsable_nom: str, contenido_md: str) -> bytes:
     import textwrap
-    limpio = contenido_md.replace("**", "").replace("### ", "").replace("## ", "").replace("# ", "").replace("* ", "- ")
+    limpio = contenido_md.replace("**", "").replace("### ", "").replace("## ", "").replace("# ", "").replace("* ", "- ").replace("*", "").replace("*", "")
     raw_lines = [
         "CONGREGACION HERMANAS CARMELITAS - VENEZUELA",
         f"{titulo_doc} | {comunidad_nom}",
@@ -79,7 +79,7 @@ def generar_pdf_informe_ia(titulo_doc: str, comunidad_nom: str, responsable_nom:
     kids = " ".join(f"{4+i*2} 0 R" for i in range(len(pages)))
     objs.append(b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n")
     objs.append(f"2 0 obj << /Type /Pages /Kids [{kids}] /Count {len(pages)} >> endobj\n".encode("latin-1"))
-    objs.append(b"3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n")
+    objs.append(b"3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj\n")
     for idx, pg in enumerate(pages):
         p_id = 4 + idx * 2
         c_id = p_id + 1
@@ -1170,21 +1170,7 @@ with tab5:
         with st.spinner("Analizando movimientos..."):
             ctxs = f"Comunidad: {cfg['comunidad']} | BCV: {t_str} | Saldos: {saldos}\n" + "\n".join(f"- {m['fecha']} | {m['tipo']} | {m['categoria']}: {m['monto']} ({m['cuenta']})" for m in movs[:25])
             st.session_state["ia_hc_sd"] = consultar_ia_carmelitas("Resume ingresos, gastos y da recomendaciones prácticas para la Ecónoma.", ctxs)
-    if st.session_state.get("msg_ia_mg_ok"):
-        st.success(st.session_state.pop("msg_ia_mg_ok"))
-    if st.session_state.get("ia_hc_sd"):
-        txt_rep = st.session_state["ia_hc_sd"]
-        with st.container(border=True):
-            st.markdown(f"<div style='background:#5D4037;color:#fff;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:700;font-size:14px;'>📜 INFORME CONTABLE OFICIAL — {cfg['comunidad'].upper()}</div>", unsafe_allow_html=True)
-            st.markdown(f"<div style='background:#ffffff;color:#1e293b;padding:20px;border-radius:0 0 8px 8px;border:1px solid #d6d3d1;font-size:14.5px;line-height:1.65;'>\n\n{txt_rep}\n\n</div>", unsafe_allow_html=True)
-            b_ia1, b_ia2 = st.columns(2)
-            pdf_bytes = generar_pdf_informe_ia("INFORME FINANCIERO IA", cfg["comunidad"], cfg.get("responsable", "Ecónoma"), txt_rep)
-            b_ia1.download_button("📄 Descargar Informe PDF", data=pdf_bytes, file_name=f"Informe_IA_{uid}_{datetime.now(TZ_VE).strftime('%Y%m%d')}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_pdf_ia_{id(txt_rep)}")
-            if b_ia2.button("📤 Enviar a la Madre General", type="primary", use_container_width=True, key=f"snd_mg_ia_{id(txt_rep)}"):
-                enviar_push_carmelitas(canal_push_sede("admin_general"), f"Informe IA: {cfg['comunidad']}", f"La Ecónoma {cfg.get('responsable','')} ({cfg['comunidad']}) envió un Informe Ejecutivo IA.\n\n{txt_rep[:300]}...")
-                st.session_state["ia_hc_sd"] = None
-                st.session_state["msg_ia_mg_ok"] = "✅ Informe enviado correctamente a la Madre General (Notificación Push entregada)."
-                st.rerun()
+
     csd = canal_push_sede(uid)
     st.info(f"📲 Canal Push Comunidad: **{csd}** (https://ntfy.sh/{csd}) — En Android toque **Corregir ahora** en batería.")
     cn_bs = get_conn(); cr_bs = cn_bs.cursor(); cr_bs.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id=%s", (uid,)); rbs = cr_bs.fetchone(); cn_bs.close()
