@@ -58,32 +58,50 @@ def consultar_ia_carmelitas(pregunta: str, contexto: str) -> str:
     return consultar_agente_ia(pregunta, ctx_hc)
 
 def generar_pdf_informe_ia(titulo_doc: str, comunidad_nom: str, responsable_nom: str, contenido_md: str) -> bytes:
-    from reportlab.lib.pagesizes import letter
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib import colors
-    buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=letter, leftMargin=45, rightMargin=45, topMargin=40, bottomMargin=40)
-    styles = getSampleStyleSheet()
-    st_tit = ParagraphStyle("TitHC", parent=styles["Heading1"], fontSize=14, textColor=colors.HexColor("#5D4037"), alignment=1, spaceAfter=4)
-    st_sub = ParagraphStyle("SubHC", parent=styles["Normal"], fontSize=9.5, textColor=colors.HexColor("#555555"), alignment=1, spaceAfter=14)
-    st_h2  = ParagraphStyle("H2HC", parent=styles["Heading2"], fontSize=11.5, textColor=colors.HexColor("#5D4037"), spaceBefore=10, spaceAfter=4)
-    st_bod = ParagraphStyle("BodHC", parent=styles["Normal"], fontSize=10, leading=14.5, textColor=colors.HexColor("#1e293b"), spaceAfter=5)
-    story = [
-        Paragraph("CONGREGACIÓN HERMANAS CARMELITAS — VENEZUELA", st_tit),
-        Paragraph(f"{titulo_doc} | {comunidad_nom} | Emitido: {datetime.now(TZ_VE).strftime('%d/%m/%Y %I:%M %p')} ({responsable_nom})", st_sub)
+    import textwrap
+    limpio = contenido_md.replace("**", "").replace("### ", "").replace("## ", "").replace("# ", "").replace("* ", "- ")
+    raw_lines = [
+        "CONGREGACION HERMANAS CARMELITAS - VENEZUELA",
+        f"{titulo_doc} | {comunidad_nom}",
+        f"Emitido: {datetime.now(TZ_VE).strftime('%d/%m/%Y %I:%M %p')} | Responsable: {responsable_nom}",
+        "-" * 85,
+        ""
     ]
-    limpio = contenido_md.replace("**", "").replace("### ", "").replace("## ", "").replace("# ", "").replace("* ", "• ")
-    for linea in limpio.splitlines():
-        t = linea.strip().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        if not t:
-            story.append(Spacer(1, 6))
-        elif t[0].isdigit() and "." in t[:3]:
-            story.append(Paragraph(f"<b>{t}</b>", st_h2))
+    for l in limpio.splitlines():
+        if not l.strip():
+            raw_lines.append("")
         else:
-            story.append(Paragraph(t, st_bod))
-    doc.build(story)
-    return buf.getvalue()
+            raw_lines.extend(textwrap.wrap(l.strip(), width=88))
+    # Dividir en paginas de 48 lineas
+    pages = [raw_lines[i:i+48] for i in range(0, max(1, len(raw_lines)), 48)]
+    objs = []
+    # 1: Catalog, 2: Pages, 3: Font
+    kids = " ".join(f"{4+i*2} 0 R" for i in range(len(pages)))
+    objs.append(b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n")
+    objs.append(f"2 0 obj << /Type /Pages /Kids [{kids}] /Count {len(pages)} >> endobj\n".encode("latin-1"))
+    objs.append(b"3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n")
+    for idx, pg in enumerate(pages):
+        p_id = 4 + idx * 2
+        c_id = p_id + 1
+        stream_cmds = ["BT", "/F1 10 Tf", "45 750 Td", "14 TL"]
+        for ln in pg:
+            safe = ln.encode("latin-1", "replace").decode("latin-1").replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            stream_cmds.append(f"({safe}) Tj T*")
+        stream_cmds.append("ET")
+        st_bytes = "\n".join(stream_cmds).encode("latin-1")
+        objs.append(f"{p_id} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {c_id} 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj\n".encode("latin-1"))
+        objs.append(f"{c_id} 0 obj << /Length {len(st_bytes)} >> stream\n".encode("latin-1") + st_bytes + b"\nendstream endobj\n")
+    out = bytearray(b"%PDF-1.4\n")
+    xref = [0]
+    for o in objs:
+        xref.append(len(out))
+        out.extend(o)
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(xref)}\n0000000000 65535 f \n".encode("latin-1"))
+    for pos in xref[1:]:
+        out.extend(f"{pos:010d} 00000 n \n".encode("latin-1"))
+    out.extend(f"trailer << /Size {len(xref)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF".encode("latin-1"))
+    return bytes(out)
 
 def firmar_bio_hc(uid_b: str, hash_clave: str) -> str:
     return hmac.new(b"HC_BIO_2026_SECURE", f"{uid_b.strip().lower()}:{hash_clave}".encode(), hashlib.sha256).hexdigest()[:24]
