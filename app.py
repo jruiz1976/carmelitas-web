@@ -418,6 +418,41 @@ if not st.session_state.autenticado:
                             st.error(f"⚠️ Error de conexión: {e}")
         st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
         boton_huella_login()
+        with st.expander("🔑 ¿Olvidaste tu contraseña?"):
+            u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
+            if u_rec == "admin_general":
+                cod_m = st.text_input("Código Maestro de Emergencia (Soporte):", type="password", key="cod_m_hc")
+                n_adm1 = st.text_input("Nueva Clave Bancaria (Mayús, minús, número y símbolo):", type="password", key="na1_hc")
+                n_adm2 = st.text_input("Confirmar Nueva Clave:", type="password", key="na2_hc")
+                if st.button("🔓 Restablecer Clave Admin", use_container_width=True, key="btn_rec_adm"):
+                    m_sec = st.secrets.get("MASTER_RECOVERY_KEY", "HC_SOPORTE_2026")
+                    ok_v, msg_v = validar_clave_bancaria(n_adm1)
+                    if cod_m != m_sec:
+                        st.error("❌ Código Maestro incorrecto.")
+                    elif not ok_v:
+                        st.error(f"❌ {msg_v}")
+                    elif n_adm1 != n_adm2:
+                        st.error("❌ Las claves no coinciden.")
+                    else:
+                        cn_r = get_conn(); cr_r = cn_r.cursor()
+                        cr_r.execute("UPDATE configuracion SET clave_acceso=%s WHERE usuario_id='admin_general'", (encriptar_clave(n_adm1),))
+                        cn_r.commit(); cn_r.close()
+                        st.success("✅ Clave de Administración General restablecida. Ya puedes iniciar sesión.")
+            elif u_rec:
+                if st.button("📩 Solicitar Clave Temporal a la Madre General", use_container_width=True, key="btn_rec_sd"):
+                    cn_r = get_conn(); cr_r = cn_r.cursor()
+                    cr_r.execute("SELECT comunidad FROM configuracion WHERE LOWER(TRIM(usuario_id))=%s", (u_rec,))
+                    r_sd = cr_r.fetchone()
+                    if r_sd:
+                        nom_sd = r_sd["comunidad"] if isinstance(r_sd, dict) else r_sd[0]
+                        cr_r.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
+                        cr_r.execute("INSERT INTO informes_ia (fecha, usuario_id, comunidad, responsable, contenido) VALUES (%s, %s, %s, %s, %s)", (datetime.now(TZ_VE).strftime("%d/%m/%Y %I:%M %p"), u_rec, nom_sd, "Solicitud de Reseteo", f"🔑 La comunidad **{nom_sd}** (`{u_rec}`) solicitó restablecimiento de contraseña desde la pantalla de inicio. Vaya a **➕ Crear / Gestionar Sedes** para asignarle una clave temporal."))
+                        cn_r.commit(); cn_r.close()
+                        enviar_push_carmelitas(canal_push_sede("admin_general"), f"Solicitud Clave: {nom_sd}", f"La comunidad {nom_sd} ({u_rec}) solicita restablecimiento de contraseña.")
+                        st.success("✅ Solicitud enviada por notificación Push y Bandeja a la Madre General. En cuanto le genere su clave temporal, podrá ingresar.")
+                    else:
+                        cn_r.close()
+                        st.error("❌ Usuario no encontrado. Verifique el código de comunidad.")
     st.stop()
 
 CATS_INGRESO = [
@@ -647,6 +682,41 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
                 cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(nc1), uid))
                 cn.commit(); cn.close(); st.session_state.debe_cambiar = False; st.rerun()
         boton_huella_login()
+        with st.expander("🔑 ¿Olvidaste tu contraseña?"):
+            u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
+            if u_rec == "admin_general":
+                cod_m = st.text_input("Código Maestro de Emergencia (Soporte):", type="password", key="cod_m_hc")
+                n_adm1 = st.text_input("Nueva Clave Bancaria (Mayús, minús, número y símbolo):", type="password", key="na1_hc")
+                n_adm2 = st.text_input("Confirmar Nueva Clave:", type="password", key="na2_hc")
+                if st.button("🔓 Restablecer Clave Admin", use_container_width=True, key="btn_rec_adm"):
+                    m_sec = st.secrets.get("MASTER_RECOVERY_KEY", "HC_SOPORTE_2026")
+                    ok_v, msg_v = validar_clave_bancaria(n_adm1)
+                    if cod_m != m_sec:
+                        st.error("❌ Código Maestro incorrecto.")
+                    elif not ok_v:
+                        st.error(f"❌ {msg_v}")
+                    elif n_adm1 != n_adm2:
+                        st.error("❌ Las claves no coinciden.")
+                    else:
+                        cn_r = get_conn(); cr_r = cn_r.cursor()
+                        cr_r.execute("UPDATE configuracion SET clave_acceso=%s WHERE usuario_id='admin_general'", (encriptar_clave(n_adm1),))
+                        cn_r.commit(); cn_r.close()
+                        st.success("✅ Clave de Administración General restablecida. Ya puedes iniciar sesión.")
+            elif u_rec:
+                if st.button("📩 Solicitar Clave Temporal a la Madre General", use_container_width=True, key="btn_rec_sd"):
+                    cn_r = get_conn(); cr_r = cn_r.cursor()
+                    cr_r.execute("SELECT comunidad FROM configuracion WHERE LOWER(TRIM(usuario_id))=%s", (u_rec,))
+                    r_sd = cr_r.fetchone()
+                    if r_sd:
+                        nom_sd = r_sd["comunidad"] if isinstance(r_sd, dict) else r_sd[0]
+                        cr_r.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
+                        cr_r.execute("INSERT INTO informes_ia (fecha, usuario_id, comunidad, responsable, contenido) VALUES (%s, %s, %s, %s, %s)", (datetime.now(TZ_VE).strftime("%d/%m/%Y %I:%M %p"), u_rec, nom_sd, "Solicitud de Reseteo", f"🔑 La comunidad **{nom_sd}** (`{u_rec}`) solicitó restablecimiento de contraseña desde la pantalla de inicio. Vaya a **➕ Crear / Gestionar Sedes** para asignarle una clave temporal."))
+                        cn_r.commit(); cn_r.close()
+                        enviar_push_carmelitas(canal_push_sede("admin_general"), f"Solicitud Clave: {nom_sd}", f"La comunidad {nom_sd} ({u_rec}) solicita restablecimiento de contraseña.")
+                        st.success("✅ Solicitud enviada por notificación Push y Bandeja a la Madre General. En cuanto le genere su clave temporal, podrá ingresar.")
+                    else:
+                        cn_r.close()
+                        st.error("❌ Usuario no encontrado. Verifique el código de comunidad.")
     st.stop()
 
 if uid == "admin_general":
@@ -994,6 +1064,41 @@ if uid == "admin_general":
         if rba: boton_huella_registro("HC", "admin_general", rba["clave_acceso"])
 
         boton_huella_login()
+        with st.expander("🔑 ¿Olvidaste tu contraseña?"):
+            u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
+            if u_rec == "admin_general":
+                cod_m = st.text_input("Código Maestro de Emergencia (Soporte):", type="password", key="cod_m_hc")
+                n_adm1 = st.text_input("Nueva Clave Bancaria (Mayús, minús, número y símbolo):", type="password", key="na1_hc")
+                n_adm2 = st.text_input("Confirmar Nueva Clave:", type="password", key="na2_hc")
+                if st.button("🔓 Restablecer Clave Admin", use_container_width=True, key="btn_rec_adm"):
+                    m_sec = st.secrets.get("MASTER_RECOVERY_KEY", "HC_SOPORTE_2026")
+                    ok_v, msg_v = validar_clave_bancaria(n_adm1)
+                    if cod_m != m_sec:
+                        st.error("❌ Código Maestro incorrecto.")
+                    elif not ok_v:
+                        st.error(f"❌ {msg_v}")
+                    elif n_adm1 != n_adm2:
+                        st.error("❌ Las claves no coinciden.")
+                    else:
+                        cn_r = get_conn(); cr_r = cn_r.cursor()
+                        cr_r.execute("UPDATE configuracion SET clave_acceso=%s WHERE usuario_id='admin_general'", (encriptar_clave(n_adm1),))
+                        cn_r.commit(); cn_r.close()
+                        st.success("✅ Clave de Administración General restablecida. Ya puedes iniciar sesión.")
+            elif u_rec:
+                if st.button("📩 Solicitar Clave Temporal a la Madre General", use_container_width=True, key="btn_rec_sd"):
+                    cn_r = get_conn(); cr_r = cn_r.cursor()
+                    cr_r.execute("SELECT comunidad FROM configuracion WHERE LOWER(TRIM(usuario_id))=%s", (u_rec,))
+                    r_sd = cr_r.fetchone()
+                    if r_sd:
+                        nom_sd = r_sd["comunidad"] if isinstance(r_sd, dict) else r_sd[0]
+                        cr_r.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
+                        cr_r.execute("INSERT INTO informes_ia (fecha, usuario_id, comunidad, responsable, contenido) VALUES (%s, %s, %s, %s, %s)", (datetime.now(TZ_VE).strftime("%d/%m/%Y %I:%M %p"), u_rec, nom_sd, "Solicitud de Reseteo", f"🔑 La comunidad **{nom_sd}** (`{u_rec}`) solicitó restablecimiento de contraseña desde la pantalla de inicio. Vaya a **➕ Crear / Gestionar Sedes** para asignarle una clave temporal."))
+                        cn_r.commit(); cn_r.close()
+                        enviar_push_carmelitas(canal_push_sede("admin_general"), f"Solicitud Clave: {nom_sd}", f"La comunidad {nom_sd} ({u_rec}) solicita restablecimiento de contraseña.")
+                        st.success("✅ Solicitud enviada por notificación Push y Bandeja a la Madre General. En cuanto le genere su clave temporal, podrá ingresar.")
+                    else:
+                        cn_r.close()
+                        st.error("❌ Usuario no encontrado. Verifique el código de comunidad.")
     st.stop()
 
 # ==========================================
