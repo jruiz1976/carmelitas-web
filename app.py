@@ -331,7 +331,24 @@ if not st.session_state.autenticado:
                         except Exception as e:
                             st.error(f"⚠️ Error de conexión: {e}")
         st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
-    st.stop()
+        with st.expander("⚡ Acceso Rápido (Sin escribir clave larga)"):
+            st.caption("Usa el código rápido vinculado en tu teléfono o pega tu enlace de acceso directo.")
+            u_rap = st.text_input("Usuario:", placeholder="Ej: carmelitas1", key="u_rap_hc").strip().lower()
+            pin_rap = st.text_input("Código Rápido (6 primeros caracteres de tu firma en Configuración):", type="password", key="p_rap_hc").strip()
+            if st.button("⚡ Entrar Rápido", use_container_width=True, key="btn_rap_go"):
+                cn_rp = get_conn(); cr_rp = cn_rp.cursor()
+                cr_rp.execute("SELECT * FROM configuracion WHERE usuario_id=%s", (u_rap,))
+                urp = cr_rp.fetchone(); cn_rp.close()
+                if urp and pin_rap and firmar_bio_hc(u_rap, urp["clave_acceso"]).startswith(pin_rap):
+                    st.session_state.autenticado = True
+                    st.session_state.uid = u_rap
+                    st.session_state.debe_cambiar = urp["clave_acceso"].startswith("TEMP:")
+                    st.session_state.intentos_fallidos = 0
+                    st.session_state.ultima_actividad = time.time()
+                    st.rerun()
+                else:
+                    st.error("❌ Usuario o Código Rápido incorrecto.")
+        st.stop()
 
 CATS_INGRESO = [
     "Ofrendas y Colectas", "Diezmos", "Donaciones", "Subsidios / Ayudas",
@@ -559,7 +576,24 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
                 cn = get_conn(); cr = cn.cursor()
                 cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(nc1), uid))
                 cn.commit(); cn.close(); st.session_state.debe_cambiar = False; st.rerun()
-    st.stop()
+        with st.expander("⚡ Acceso Rápido (Sin escribir clave larga)"):
+            st.caption("Usa el código rápido vinculado en tu teléfono o pega tu enlace de acceso directo.")
+            u_rap = st.text_input("Usuario:", placeholder="Ej: carmelitas1", key="u_rap_hc").strip().lower()
+            pin_rap = st.text_input("Código Rápido (6 primeros caracteres de tu firma en Configuración):", type="password", key="p_rap_hc").strip()
+            if st.button("⚡ Entrar Rápido", use_container_width=True, key="btn_rap_go"):
+                cn_rp = get_conn(); cr_rp = cn_rp.cursor()
+                cr_rp.execute("SELECT * FROM configuracion WHERE usuario_id=%s", (u_rap,))
+                urp = cr_rp.fetchone(); cn_rp.close()
+                if urp and pin_rap and firmar_bio_hc(u_rap, urp["clave_acceso"]).startswith(pin_rap):
+                    st.session_state.autenticado = True
+                    st.session_state.uid = u_rap
+                    st.session_state.debe_cambiar = urp["clave_acceso"].startswith("TEMP:")
+                    st.session_state.intentos_fallidos = 0
+                    st.session_state.ultima_actividad = time.time()
+                    st.rerun()
+                else:
+                    st.error("❌ Usuario o Código Rápido incorrecto.")
+        st.stop()
 
 if uid == "admin_general":
     c_h1, c_h2 = st.columns([4, 1])
@@ -855,7 +889,24 @@ if uid == "admin_general":
         cn_ba = get_conn(); cr_ba = cn_ba.cursor(); cr_ba.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id='admin_general'"); rba = cr_ba.fetchone(); cn_ba.close()
         if rba: widget_biometria_hc("registrar", "admin_general", firmar_bio_hc("admin_general", rba["clave_acceso"]))
 
-    st.stop()
+        with st.expander("⚡ Acceso Rápido (Sin escribir clave larga)"):
+            st.caption("Usa el código rápido vinculado en tu teléfono o pega tu enlace de acceso directo.")
+            u_rap = st.text_input("Usuario:", placeholder="Ej: carmelitas1", key="u_rap_hc").strip().lower()
+            pin_rap = st.text_input("Código Rápido (6 primeros caracteres de tu firma en Configuración):", type="password", key="p_rap_hc").strip()
+            if st.button("⚡ Entrar Rápido", use_container_width=True, key="btn_rap_go"):
+                cn_rp = get_conn(); cr_rp = cn_rp.cursor()
+                cr_rp.execute("SELECT * FROM configuracion WHERE usuario_id=%s", (u_rap,))
+                urp = cr_rp.fetchone(); cn_rp.close()
+                if urp and pin_rap and firmar_bio_hc(u_rap, urp["clave_acceso"]).startswith(pin_rap):
+                    st.session_state.autenticado = True
+                    st.session_state.uid = u_rap
+                    st.session_state.debe_cambiar = urp["clave_acceso"].startswith("TEMP:")
+                    st.session_state.intentos_fallidos = 0
+                    st.session_state.ultima_actividad = time.time()
+                    st.rerun()
+                else:
+                    st.error("❌ Usuario o Código Rápido incorrecto.")
+        st.stop()
 
 # ==========================================
 # 6. PANEL INDIVIDUAL DE CADA COMUNIDAD
