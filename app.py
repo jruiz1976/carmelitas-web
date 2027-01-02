@@ -911,7 +911,6 @@ if uid == "admin_general":
     with t_adm5:
         st.markdown("### 📢 Envío de Circulares y Alertas Push a las Comunidades")
         st.caption("Envía comunicados urgentes o recordatorios de cierre contable a una comunidad específica o a las 16 sedes simultáneamente.")
-        st.info(f"📲 **Canal Push de esta Sede ({dest_sel}):** `{canal_push_sede(dest_sel)}`")
         cn_c = get_conn(); cr_c = cn_c.cursor()
         cr_c.execute("CREATE TABLE IF NOT EXISTS circulares_hc (id SERIAL PRIMARY KEY, fecha TEXT, destino_id TEXT, destino_nom TEXT, titulo TEXT, mensaje TEXT)")
         cn_c.commit()
@@ -921,6 +920,7 @@ if uid == "admin_general":
         for s_it in sedes_lst:
             opciones_dest[s_it["usuario_id"]] = f"🏛️ {s_it['comunidad']} ({s_it['usuario_id']})"
         dest_sel = st.selectbox("Destinatario:", list(opciones_dest.keys()), format_func=lambda x: opciones_dest[x], key="sel_dest_push_hc")
+        if dest_sel != "TODAS": st.info(f"📲 **Canal Push de esta Sede ({dest_sel}):** `{canal_push_sede(dest_sel)}`")
         with st.form("form_circ_hc_clean", clear_on_submit=True):
             tit_c = st.text_input("Asunto / Título del Comunicado:", placeholder="Ej: Recordatorio de Cierre Contable Mensual")
             msg_c = st.text_area("Mensaje de la Circular:", placeholder="Escriba aquí las instrucciones para las Hermanas Ecónomas...", height=120)
