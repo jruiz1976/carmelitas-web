@@ -641,30 +641,6 @@ if uid == "admin_general":
             st.markdown(f"<div style='background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;border-left:6px solid #2E7D32;font-size:15px;line-height:1.55;margin-top:10px;'>{st.session_state['ia_hc_adm']}</div>", unsafe_allow_html=True)
         st.divider()
         st.markdown("#### 📥 Bandeja de Informes Recibidos de las Comunidades")
-        try:
-            cn_bi = get_conn(); cr_bi = cn_bi.cursor()
-            cr_bi.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
-            cn_bi.commit()
-            cr_bi.execute("SELECT * FROM informes_ia ORDER BY id DESC LIMIT 25")
-            lista_inf = cr_bi.fetchall()
-            cn_bi.close()
-        except Exception:
-            lista_inf = []
-        if not lista_inf:
-            st.info("Aún no hay informes enviados por las comunidades en esta bandeja.")
-        for inf in lista_inf:
-            with st.expander(f"📜 {inf['fecha']} | {inf['comunidad']} ({inf['responsable']})"):
-                st.markdown(f"<div style='background:#ffffff;color:#1e293b;padding:16px;border-radius:8px;border-left:5px solid #5D4037;'>\n\n{inf['contenido']}\n\n</div>", unsafe_allow_html=True)
-                c_b1, c_b2 = st.columns(2)
-                pdf_b = generar_pdf_informe_ia("INFORME RECIBIDO DE COMUNIDAD", inf["comunidad"], inf["responsable"], inf["contenido"])
-                c_b1.download_button("📄 Descargar PDF", data=pdf_b, file_name=f"Informe_{inf['usuario_id']}_{inf['id']}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_b_inf_{inf['id']}")
-                if c_b2.button("🗑️ Archivar / Quitar de Bandeja", use_container_width=True, key=f"del_b_inf_{inf['id']}"):
-                    cn_d = get_conn(); cr_d = cn_d.cursor()
-                    cr_d.execute("DELETE FROM informes_ia WHERE id=%s", (int(inf["id"]),))
-                    cn_d.commit(); cn_d.close(); st.rerun()
-
-        st.divider()
-        st.markdown("#### 📥 Bandeja de Informes Recibidos de las Comunidades")
         cn_bi = get_conn(); cr_bi = cn_bi.cursor()
         cr_bi.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
         cn_bi.commit(); cr_bi.execute("SELECT * FROM informes_ia ORDER BY id DESC LIMIT 25"); lista_inf = cr_bi.fetchall(); cn_bi.close()
