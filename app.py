@@ -935,10 +935,10 @@ if uid == "admin_general":
                 if dest_sel == "TODAS":
                     for s_it in sedes_lst:
                         enviar_push_carmelitas(canal_push_sede(s_it["usuario_id"]), f"Madre General: {tit_c.strip()}", msg_c.strip())
-                    st.success(f"✅ Circular enviada por Push y cartelera a las {len(sedes_lst)} comunidades.")
+                    st.toast(f"✅ Circular enviada a las {len(sedes_lst)} comunidades.", icon="📢")
                 else:
                     enviar_push_carmelitas(canal_push_sede(dest_sel), f"Madre General: {tit_c.strip()}", msg_c.strip())
-                    st.success(f"✅ Circular enviada a {opciones_dest[dest_sel]}.")
+                    st.toast(f"✅ Circular enviada a {opciones_dest[dest_sel]}.", icon="📢")
         st.divider()
         st.markdown("#### 📜 Historial de Circulares Enviadas")
         cr_c.execute("SELECT * FROM circulares_hc ORDER BY id DESC LIMIT 15")
