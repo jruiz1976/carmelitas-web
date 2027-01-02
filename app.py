@@ -1046,7 +1046,7 @@ if "msg_sede" in st.session_state:
 with st.container(border=True):
     try:
         cn_av = get_conn(); cr_av = cn_av.cursor()
-        cr_av.execute("CREATE TABLE IF NOT EXISTS circulares_hc (id SERIAL PRIMARY KEY, fecha TEXT, destino_id TEXT, destino_nom TEXT, titulo TEXT, mensaje TEXT, leidos_por TEXT DEFAULT '')")
+        cr_av.execute("CREATE TABLE IF NOT EXISTS circulares_hc (id SERIAL PRIMARY KEY, fecha TEXT, destino_id TEXT, destino_nom TEXT, titulo TEXT, mensaje TEXT, leidos_por TEXT DEFAULT '')"); cr_av.execute("ALTER TABLE circulares_hc ADD COLUMN IF NOT EXISTS leidos_por TEXT DEFAULT ''")
         cn_av.commit()
         cr_av.execute("SELECT id, fecha, destino_id, titulo, mensaje, COALESCE(leidos_por, '') AS lp FROM circulares_hc WHERE destino_id='TODAS' OR destino_id=%s ORDER BY id DESC LIMIT 15", (uid,))
         todas_av = cr_av.fetchall(); cn_av.close()
