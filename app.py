@@ -710,7 +710,7 @@ if uid == "admin_general":
 
     if "msg_admin" in st.session_state:
         st.toast(st.session_state.pop("msg_admin"), icon="✅")
-    t_ia_adm, t_adm1, t_adm2, t_adm3, t_adm4 = st.tabs(["🤖 Copiloto IA", "📊 Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "⚙️ Mi Clave (Admin)"])
+    t_ia_adm, t_adm1, t_adm2, t_adm3, t_adm5, t_adm4 = st.tabs(["🤖 Copiloto IA", "🏛️ Resumen por Sede", "🔍 Auditar Comunidad", "➕ Crear / Gestionar Sedes", "📢 Circulares / Push", "⚙️ Mi Clave (Admin)"])
 
     with t_ia_adm:
         st.markdown('<div style="background:linear-gradient(135deg,#0f296e 0%,#1e40af 100%);padding:22px 16px;border-radius:14px;text-align:center;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.25);"><div style="font-size:38px;line-height:1.1;margin-bottom:6px;">🤖</div><div style="color:#facc15;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;">INTELIGENCIA ARTIFICIAL ACTIVA 24/7</div><div style="color:#ffffff;font-size:20px;font-weight:800;">Copiloto Contable Institucional</div></div>', unsafe_allow_html=True)
