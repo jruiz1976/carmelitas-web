@@ -175,11 +175,21 @@ def boton_huella_login():
             });
             msg.style.color = '#15803D';
             msg.innerText = "Verificando acceso...";
-            const u = new URL(window.parent.location.href);
-            u.searchParams.set("bio_rif", rif);
-            u.searchParams.set("bio_cod", cod); u.searchParams.set("bio_sig", sig); u.searchParams.set("bio_sig", sig);
-            window.parent.history.pushState({}, "", u.toString());
-            window.parent.dispatchEvent(new PopStateEvent("popstate")); try { window.top.location.replace(u.toString()); } catch (err) { window.parent.location.href = u.toString(); }
+            const pdoc = window.parent.document;
+        const inputs = pdoc.querySelectorAll('input');
+        const setVal = (el, val) => {
+          const setter = Object.getOwnPropertyDescriptor(window.parent.HTMLInputElement.prototype, 'value').set;
+          setter.call(el, val);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        if (inputs.length >= 2) {
+          setVal(inputs[0], cod);
+          setVal(inputs[1], sig);
+          setTimeout(() => {
+            const btn = Array.from(pdoc.querySelectorAll('button')).find(b => b.innerText.includes('Ingresar al Sistema'));
+            if (btn) btn.click();
+          }, 250);
+        }
         } catch (e) {
             msg.style.color = '#B91C1C';
             msg.innerText = "Detalle: " + e.message;
