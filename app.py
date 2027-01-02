@@ -421,6 +421,7 @@ if not st.session_state.autenticado:
         with st.expander("🔑 ¿Olvidaste tu contraseña?"):
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
+                st.caption(f"📲 Canal Push configurado para Admin General: `{canal_push_sede('admin_general')}`")
                 if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
                     import random; pin_6 = str(random.SystemRandom().randint(100000, 999999))
                     st.session_state["pin_rec_adm"] = pin_6
@@ -692,6 +693,7 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
         with st.expander("🔑 ¿Olvidaste tu contraseña?"):
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
+                st.caption(f"📲 Canal Push configurado para Admin General: `{canal_push_sede('admin_general')}`")
                 if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
                     import random; pin_6 = str(random.SystemRandom().randint(100000, 999999))
                     st.session_state["pin_rec_adm"] = pin_6
@@ -1081,6 +1083,7 @@ if uid == "admin_general":
         with st.expander("🔑 ¿Olvidaste tu contraseña?"):
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
+                st.caption(f"📲 Canal Push configurado para Admin General: `{canal_push_sede('admin_general')}`")
                 if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
                     import random; pin_6 = str(random.SystemRandom().randint(100000, 999999))
                     st.session_state["pin_rec_adm"] = pin_6
