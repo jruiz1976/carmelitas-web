@@ -111,7 +111,7 @@ def widget_biometria_hc(modo: str, uid_b: str = "", firma: str = ""):
     if modo == "registrar":
         components.html(f'<button id="br" style="background:#2E7D32;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Vincular Huella / FaceID</button><p id="sb" style="font-size:12px;color:#aaa;text-align:center;"></p><script>document.getElementById("br").onclick=async()=>{{const s=document.getElementById("sb");try{{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const c=await navigator.credentials.create({{publicKey:{{challenge:ch,rp:{{name:"Hermanas Carmelitas"}},user:{{id:new TextEncoder().encode({ujs}),name:{ujs},displayName:{ujs}}},pubKeyCredParams:[{{type:"public-key",alg:-7}},{{type:"public-key",alg:-257}}],authenticatorSelection:{{authenticatorAttachment:"platform",userVerification:"required"}},timeout:60000}}}});if(c){{localStorage.setItem("hc_bu",{ujs});localStorage.setItem("hc_bs",{fjs});s.innerText="✅ Huella vinculada.";}}}}catch(e){{s.innerText="Error: "+e.message;}}}};</script>', height=80)
     else:
-        components.html('<div id="bx" style="display:none;"><button id="bl" style="background:#1565C0;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Entrar con Huella / FaceID</button></div><script>const u=localStorage.getItem("hc_bu"),s=localStorage.getItem("hc_bs");if(u&&s&&window.PublicKeyCredential){document.getElementById("bx").style.display="block";document.getElementById("bl").innerText="👆 Entrar con Huella ("+u+")";}document.getElementById("bl").onclick=async()=>{try{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const a=await navigator.credentials.get({publicKey:{challenge:ch,userVerification:"required",timeout:60000}});if(a){const url=new URL(window.parent.location.href);url.searchParams.set("bio_u",u);url.searchParams.set("bio_s",s);window.parent.location.href=url.toString();}}catch(e){}};</script>', height=65)
+        components.html('<div id="bx" style="display:block;"><button id="bl" style="background:#1565C0;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Entrar con Huella / FaceID</button></div><script>const u=localStorage.getItem("hc_bu"),s=localStorage.getItem("hc_bs");if(u&&s&&window.PublicKeyCredential){document.getElementById("bl").innerText="👆 Entrar con Huella ("+u+")";}document.getElementById("bl").onclick=async()=>{if(!u||!s){alert("Primero inicia sesión con tu clave y vincula tu huella en ⚙️ Configuración.");return;}try{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const a=await navigator.credentials.get({publicKey:{challenge:ch,userVerification:"required",timeout:60000}});if(a){const url=new URL(window.parent.location.href);url.searchParams.set("bio_u",u);url.searchParams.set("bio_s",s);window.parent.location.href=url.toString();}}catch(e){}};</script>', height=65)
 TZ_VE = timezone(timedelta(hours=-4))
 def ahora_ve():
     return datetime.now(TZ_VE)
@@ -663,6 +663,22 @@ if uid == "admin_general":
                     cr_d.execute("DELETE FROM informes_ia WHERE id=%s", (int(inf["id"]),))
                     cn_d.commit(); cn_d.close(); st.rerun()
 
+        st.divider()
+        st.markdown("#### 📥 Bandeja de Informes Recibidos de las Comunidades")
+        cn_bi = get_conn(); cr_bi = cn_bi.cursor()
+        cr_bi.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)")
+        cn_bi.commit(); cr_bi.execute("SELECT * FROM informes_ia ORDER BY id DESC LIMIT 25"); lista_inf = cr_bi.fetchall(); cn_bi.close()
+        if not lista_inf:
+            st.info("Aún no hay informes enviados por las comunidades.")
+        for inf in lista_inf:
+            with st.expander(f"📜 {inf['fecha']} | {inf['comunidad']} ({inf['responsable']})"):
+                st.markdown(f"<div style='background:#ffffff;color:#1e293b;padding:16px;border-radius:8px;border-left:5px solid #5D4037;'>\n\n{inf['contenido']}\n\n</div>", unsafe_allow_html=True)
+                c_b1, c_b2 = st.columns(2)
+                pdf_b = generar_pdf_informe_ia("INFORME DE COMUNIDAD", inf["comunidad"], inf["responsable"], inf["contenido"])
+                c_b1.download_button("📄 Descargar PDF", data=pdf_b, file_name=f"Informe_{inf['usuario_id']}_{inf['id']}.pdf", mime="application/pdf", use_container_width=True, key=f"dl_b_inf_{inf['id']}")
+                if c_b2.button("🗑️ Archivar de Bandeja", use_container_width=True, key=f"del_b_inf_{inf['id']}"):
+                    cn_d = get_conn(); cr_d = cn_d.cursor(); cr_d.execute("DELETE FROM informes_ia WHERE id=%s", (int(inf["id"]),)); cn_d.commit(); cn_d.close(); st.rerun()
+
     with t_adm1:
         if resumen_sedes:
             filas_df = []
@@ -1151,7 +1167,7 @@ with tab_ia:
                     cn_i.commit(); cn_i.close()
                 except Exception:
                     pass
-                enviar_push_carmelitas(canal_push_sede("admin_general"), f"Informe IA: {cfg['comunidad']}", f"La Ecónoma {cfg.get('responsable','')} ({cfg['comunidad']}) envió un Informe Ejecutivo IA.\n\n{txt_rep[:300]}...")
+                cn_i = get_conn(); cr_i = cn_i.cursor(); cr_i.execute("CREATE TABLE IF NOT EXISTS informes_ia (id SERIAL PRIMARY KEY, fecha TEXT, usuario_id TEXT, comunidad TEXT, responsable TEXT, contenido TEXT)"); cr_i.execute("INSERT INTO informes_ia (fecha, usuario_id, comunidad, responsable, contenido) VALUES (%s, %s, %s, %s, %s)", (datetime.now(TZ_VE).strftime("%d/%m/%Y %I:%M %p"), uid, cfg["comunidad"], cfg.get("responsable", "Ecónoma"), txt_rep)); cn_i.commit(); cn_i.close(); enviar_push_carmelitas(canal_push_sede("admin_general"), f"Informe IA: {cfg['comunidad']}", f"La Ecónoma {cfg.get('responsable','')} ({cfg['comunidad']}) envió un Informe Ejecutivo IA.\n\n{txt_rep[:300]}...")
                 st.session_state["ia_hc_sd"] = None
                 st.session_state["msg_ia_mg_ok"] = "✅ Informe enviado correctamente a la Madre General (Notificación Push entregada)."
                 st.rerun()
