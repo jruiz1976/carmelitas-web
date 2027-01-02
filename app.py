@@ -931,7 +931,7 @@ if uid == "admin_general":
                 else: enviar_push_carmelitas(canal_push_sede(dp.split("(")[-1].replace(")","").strip()), tp, mp)
                 st.success("✅ Push enviado.")
         cn_ba = get_conn(); cr_ba = cn_ba.cursor(); cr_ba.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id='admin_general'"); rba = cr_ba.fetchone(); cn_ba.close()
-        if rba: boton_huella_registro("HC", "admin_general", firmar_bio_hc("admin_general", rba["clave_acceso"]))
+        if rba: boton_huella_registro("HC", "admin_general", rba["clave_acceso"])
 
         boton_huella_login()
     st.stop()
@@ -1278,6 +1278,6 @@ with tab5:
     csd = canal_push_sede(uid)
     st.info(f"📲 Canal Push Comunidad: **{csd}** (https://ntfy.sh/{csd}) — En Android toque **Corregir ahora** en batería.")
     cn_bs = get_conn(); cr_bs = cn_bs.cursor(); cr_bs.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id=%s", (uid,)); rbs = cr_bs.fetchone(); cn_bs.close()
-    if rbs: boton_huella_registro("HC", uid, firmar_bio_hc(uid, rbs["clave_acceso"]))
+    if rbs: boton_huella_registro("HC", uid, rbs["clave_acceso"])
 
 st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
