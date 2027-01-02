@@ -421,14 +421,20 @@ if not st.session_state.autenticado:
         with st.expander("🔑 ¿Olvidaste tu contraseña?"):
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
-                cod_m = st.text_input("Código Maestro de Emergencia (Soporte):", type="password", key="cod_m_hc")
+                if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
+                    pin_6 = str(secrets.randbelow(900000) + 100000)
+                    st.session_state["pin_rec_adm"] = pin_6
+                    enviar_push_carmelitas(canal_push_sede("admin_general"), "Código de Rescate Admin General", f"Su código temporal de un solo uso para restablecer la clave de Administración General es: {pin_6}")
+                    st.info("📲 Código de 6 dígitos enviado a la app ntfy del teléfono de la Madre General.")
+                cod_m = st.text_input("Código de 6 dígitos recibido en ntfy (o Código Maestro):", type="password", key="cod_m_hc")
                 n_adm1 = st.text_input("Nueva Clave Bancaria (Mayús, minús, número y símbolo):", type="password", key="na1_hc")
                 n_adm2 = st.text_input("Confirmar Nueva Clave:", type="password", key="na2_hc")
                 if st.button("🔓 Restablecer Clave Admin", use_container_width=True, key="btn_rec_adm"):
                     m_sec = st.secrets.get("MASTER_RECOVERY_KEY", "HC_SOPORTE_2026")
+                    pin_guardado = st.session_state.get("pin_rec_adm", "")
                     ok_v, msg_v = validar_clave_bancaria(n_adm1)
-                    if cod_m != m_sec:
-                        st.error("❌ Código Maestro incorrecto.")
+                    if not cod_m or (cod_m != m_sec and (not pin_guardado or cod_m != pin_guardado)):
+                        st.error("❌ Código de rescate incorrecto. Presione 'Enviar Código de Rescate' primero.")
                     elif not ok_v:
                         st.error(f"❌ {msg_v}")
                     elif n_adm1 != n_adm2:
@@ -437,6 +443,7 @@ if not st.session_state.autenticado:
                         cn_r = get_conn(); cr_r = cn_r.cursor()
                         cr_r.execute("UPDATE configuracion SET clave_acceso=%s WHERE usuario_id='admin_general'", (encriptar_clave(n_adm1),))
                         cn_r.commit(); cn_r.close()
+                        st.session_state.pop("pin_rec_adm", None)
                         st.success("✅ Clave de Administración General restablecida. Ya puedes iniciar sesión.")
             elif u_rec:
                 if st.button("📩 Solicitar Clave Temporal a la Madre General", use_container_width=True, key="btn_rec_sd"):
@@ -685,14 +692,20 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
         with st.expander("🔑 ¿Olvidaste tu contraseña?"):
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
-                cod_m = st.text_input("Código Maestro de Emergencia (Soporte):", type="password", key="cod_m_hc")
+                if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
+                    pin_6 = str(secrets.randbelow(900000) + 100000)
+                    st.session_state["pin_rec_adm"] = pin_6
+                    enviar_push_carmelitas(canal_push_sede("admin_general"), "Código de Rescate Admin General", f"Su código temporal de un solo uso para restablecer la clave de Administración General es: {pin_6}")
+                    st.info("📲 Código de 6 dígitos enviado a la app ntfy del teléfono de la Madre General.")
+                cod_m = st.text_input("Código de 6 dígitos recibido en ntfy (o Código Maestro):", type="password", key="cod_m_hc")
                 n_adm1 = st.text_input("Nueva Clave Bancaria (Mayús, minús, número y símbolo):", type="password", key="na1_hc")
                 n_adm2 = st.text_input("Confirmar Nueva Clave:", type="password", key="na2_hc")
                 if st.button("🔓 Restablecer Clave Admin", use_container_width=True, key="btn_rec_adm"):
                     m_sec = st.secrets.get("MASTER_RECOVERY_KEY", "HC_SOPORTE_2026")
+                    pin_guardado = st.session_state.get("pin_rec_adm", "")
                     ok_v, msg_v = validar_clave_bancaria(n_adm1)
-                    if cod_m != m_sec:
-                        st.error("❌ Código Maestro incorrecto.")
+                    if not cod_m or (cod_m != m_sec and (not pin_guardado or cod_m != pin_guardado)):
+                        st.error("❌ Código de rescate incorrecto. Presione 'Enviar Código de Rescate' primero.")
                     elif not ok_v:
                         st.error(f"❌ {msg_v}")
                     elif n_adm1 != n_adm2:
@@ -701,6 +714,7 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
                         cn_r = get_conn(); cr_r = cn_r.cursor()
                         cr_r.execute("UPDATE configuracion SET clave_acceso=%s WHERE usuario_id='admin_general'", (encriptar_clave(n_adm1),))
                         cn_r.commit(); cn_r.close()
+                        st.session_state.pop("pin_rec_adm", None)
                         st.success("✅ Clave de Administración General restablecida. Ya puedes iniciar sesión.")
             elif u_rec:
                 if st.button("📩 Solicitar Clave Temporal a la Madre General", use_container_width=True, key="btn_rec_sd"):
@@ -1067,14 +1081,20 @@ if uid == "admin_general":
         with st.expander("🔑 ¿Olvidaste tu contraseña?"):
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
-                cod_m = st.text_input("Código Maestro de Emergencia (Soporte):", type="password", key="cod_m_hc")
+                if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
+                    pin_6 = str(secrets.randbelow(900000) + 100000)
+                    st.session_state["pin_rec_adm"] = pin_6
+                    enviar_push_carmelitas(canal_push_sede("admin_general"), "Código de Rescate Admin General", f"Su código temporal de un solo uso para restablecer la clave de Administración General es: {pin_6}")
+                    st.info("📲 Código de 6 dígitos enviado a la app ntfy del teléfono de la Madre General.")
+                cod_m = st.text_input("Código de 6 dígitos recibido en ntfy (o Código Maestro):", type="password", key="cod_m_hc")
                 n_adm1 = st.text_input("Nueva Clave Bancaria (Mayús, minús, número y símbolo):", type="password", key="na1_hc")
                 n_adm2 = st.text_input("Confirmar Nueva Clave:", type="password", key="na2_hc")
                 if st.button("🔓 Restablecer Clave Admin", use_container_width=True, key="btn_rec_adm"):
                     m_sec = st.secrets.get("MASTER_RECOVERY_KEY", "HC_SOPORTE_2026")
+                    pin_guardado = st.session_state.get("pin_rec_adm", "")
                     ok_v, msg_v = validar_clave_bancaria(n_adm1)
-                    if cod_m != m_sec:
-                        st.error("❌ Código Maestro incorrecto.")
+                    if not cod_m or (cod_m != m_sec and (not pin_guardado or cod_m != pin_guardado)):
+                        st.error("❌ Código de rescate incorrecto. Presione 'Enviar Código de Rescate' primero.")
                     elif not ok_v:
                         st.error(f"❌ {msg_v}")
                     elif n_adm1 != n_adm2:
@@ -1083,6 +1103,7 @@ if uid == "admin_general":
                         cn_r = get_conn(); cr_r = cn_r.cursor()
                         cr_r.execute("UPDATE configuracion SET clave_acceso=%s WHERE usuario_id='admin_general'", (encriptar_clave(n_adm1),))
                         cn_r.commit(); cn_r.close()
+                        st.session_state.pop("pin_rec_adm", None)
                         st.success("✅ Clave de Administración General restablecida. Ya puedes iniciar sesión.")
             elif u_rec:
                 if st.button("📩 Solicitar Clave Temporal a la Madre General", use_container_width=True, key="btn_rec_sd"):
