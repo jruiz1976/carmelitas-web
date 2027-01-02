@@ -331,7 +331,6 @@ if not st.session_state.autenticado:
                         except Exception as e:
                             st.error(f"⚠️ Error de conexión: {e}")
         st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
-        widget_biometria_hc("login")
     st.stop()
 
 CATS_INGRESO = [
@@ -560,7 +559,6 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
                 cn = get_conn(); cr = cn.cursor()
                 cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(nc1), uid))
                 cn.commit(); cn.close(); st.session_state.debe_cambiar = False; st.rerun()
-        widget_biometria_hc("login")
     st.stop()
 
 if uid == "admin_general":
@@ -857,7 +855,6 @@ if uid == "admin_general":
         cn_ba = get_conn(); cr_ba = cn_ba.cursor(); cr_ba.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id='admin_general'"); rba = cr_ba.fetchone(); cn_ba.close()
         if rba: widget_biometria_hc("registrar", "admin_general", firmar_bio_hc("admin_general", rba["clave_acceso"]))
 
-        widget_biometria_hc("login")
     st.stop()
 
 # ==========================================
