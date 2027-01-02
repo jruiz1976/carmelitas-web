@@ -1498,7 +1498,7 @@ with tab5:
 
     csd = canal_push_sede(uid)
 
-    st.link_button("📲 Afiliar Notificaciones Push en este Teléfono (1 Toque)", "https://" + "ntfy" + ".sh/" + csd, use_container_width=True)
+    st.link_button("📲 Afiliar Notificaciones Push en este Teléfono (1 Toque)", "ntfy://" + "ntfy" + ".sh/" + csd, use_container_width=True)
     st.info(f"📲 Canal Push Comunidad: **{csd}** (https://ntfy.sh/{csd}) — En Android toque **Corregir ahora** en batería.")
     cn_bs = get_conn(); cr_bs = cn_bs.cursor(); cr_bs.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id=%s", (uid,)); rbs = cr_bs.fetchone(); cn_bs.close()
     if rbs: boton_huella_registro("HC", uid, rbs["clave_acceso"])
