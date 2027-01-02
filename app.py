@@ -25,13 +25,12 @@ def canal_push_sede(usuario_id: str) -> str:
     return "hc_" + hashlib.sha256(f"CARMELITAS_2026_{usuario_id.strip().lower()}".encode()).hexdigest()[:12]
 
 def enviar_push_carmelitas(canal: str, titulo: str, mensaje: str):
-    u = "https://ntfy.sh/" + canal
+    if not canal: return
     try:
-        req = urllib.request.Request(u, data=mensaje[:450].encode("utf-8"), headers={"Title": titulo.encode("latin-1","replace").decode("latin-1"), "Priority": "high", "Tags": "bell"}, method="POST")
-        urllib.request.urlopen(req, timeout=5)
+        u_p = "https://" + "ntfy" + ".sh/" + canal.strip()
+        requests.post(u_p, data=mensaje.encode("utf-8"), headers={"Title": titulo.encode("latin-1", "replace").decode("latin-1"), "Priority": "high"}, timeout=6)
     except Exception:
         pass
-
 def consultar_agente_ia(prompt_usuario, contexto_sistema):
     usos = int(st.session_state.get("ia_usos_sesion", 0))
     if usos >= 15:
@@ -921,9 +920,11 @@ if uid == "admin_general":
         for s_it in sedes_lst:
             opciones_dest[s_it["usuario_id"]] = f"🏛️ {s_it['comunidad']} ({s_it['usuario_id']})"
         dest_sel = st.selectbox("Destinatario:", list(opciones_dest.keys()), format_func=lambda x: opciones_dest[x], key="sel_dest_push_hc")
-        tit_c = st.text_input("Asunto / Título del Comunicado:", placeholder="Ej: Recordatorio de Cierre Contable Mensual", key="tit_circ_hc")
-        msg_c = st.text_area("Mensaje de la Circular:", placeholder="Escriba aquí las instrucciones para las Hermanas Ecónomas...", height=120, key="msg_circ_hc")
-        if st.button("🚀 Enviar Circular y Notificación Push", type="primary", use_container_width=True, key="btn_send_circ_hc"):
+        with st.form("form_circ_hc_clean", clear_on_submit=True):
+            tit_c = st.text_input("Asunto / Título del Comunicado:", placeholder="Ej: Recordatorio de Cierre Contable Mensual")
+            msg_c = st.text_area("Mensaje de la Circular:", placeholder="Escriba aquí las instrucciones para las Hermanas Ecónomas...", height=120)
+            env_c = st.form_submit_button("🚀 Enviar Circular y Notificación Push", type="primary", use_container_width=True)
+        if env_c:
             if not tit_c.strip() or not msg_c.strip():
                 st.error("⚠️ Escriba el asunto y el mensaje antes de enviar.")
             else:
