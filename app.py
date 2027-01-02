@@ -24,6 +24,21 @@ import hmac, streamlit.components.v1 as components
 def canal_push_sede(usuario_id: str) -> str:
     return "hc_" + hashlib.sha256(f"CARMELITAS_2026_{usuario_id.strip().lower()}".encode()).hexdigest()[:12]
 
+def boton_afiliar_push_hc(canal: str, etiqueta: str = "📲 Afiliar Notificaciones Push en este Teléfono (1 Toque)"):
+    u_nat = "ntfy://" + "ntfy" + ".sh/" + canal
+    components.html(f"""
+    <div style="margin:6px 0;">
+      <a href="{u_nat}" target="_top" onclick="try{{navigator.clipboard.writeText('{canal}');}}catch(e){{}}"
+         style="display:block;width:100%;box-sizing:border-box;background:#0F172A;color:#FFFFFF;text-align:center;
+                padding:12px 14px;border-radius:10px;font-family:sans-serif;font-weight:700;font-size:15px;
+                text-decoration:none;border:2px solid #2563EB;">
+        {etiqueta}
+      </a>
+      <div id="cp_m" style="text-align:center;font-family:sans-serif;font-size:12px;color:#059669;margin-top:4px;">
+        Código <b>{canal}</b> listo (también copiado al portapapeles al tocar).
+      </div>
+    </div>
+    """, height=82)
 def enviar_push_carmelitas(canal: str, titulo: str, mensaje: str):
     if not canal: return
     try:
@@ -1498,7 +1513,7 @@ with tab5:
 
     csd = canal_push_sede(uid)
 
-    st.link_button("📲 Afiliar Notificaciones Push en este Teléfono (1 Toque)", "ntfy://" + "ntfy" + ".sh/" + csd, use_container_width=True)
+    boton_afiliar_push_hc(csd)
     st.info(f"📲 Canal Push Comunidad: **{csd}** (https://ntfy.sh/{csd}) — En Android toque **Corregir ahora** en batería.")
     cn_bs = get_conn(); cr_bs = cn_bs.cursor(); cr_bs.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id=%s", (uid,)); rbs = cr_bs.fetchone(); cn_bs.close()
     if rbs: boton_huella_registro("HC", uid, rbs["clave_acceso"])
