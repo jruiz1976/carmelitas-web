@@ -1043,36 +1043,38 @@ if st.button("🔄 Actualizar Saldos y Tasa BCV", use_container_width=True):
 st.divider()
 if "msg_sede" in st.session_state:
     st.toast(st.session_state.pop("msg_sede"), icon="✅")
+with st.container(border=True):
     try:
         cn_av = get_conn(); cr_av = cn_av.cursor()
         cr_av.execute("CREATE TABLE IF NOT EXISTS circulares_hc (id SERIAL PRIMARY KEY, fecha TEXT, destino_id TEXT, destino_nom TEXT, titulo TEXT, mensaje TEXT, leidos_por TEXT DEFAULT '')")
-        try:
-            cr_av.execute("ALTER TABLE circulares_hc ADD COLUMN IF NOT EXISTS leidos_por TEXT DEFAULT ''")
-            cn_av.commit()
-        except Exception:
-            cn_av.rollback()
-        cr_av.execute("SELECT * FROM circulares_hc WHERE destino_id='TODAS' OR destino_id=%s ORDER BY id DESC LIMIT 15", (uid,))
+        cn_av.commit()
+        cr_av.execute("SELECT id, fecha, destino_id, titulo, mensaje, COALESCE(leidos_por, '') AS lp FROM circulares_hc WHERE destino_id='TODAS' OR destino_id=%s ORDER BY id DESC LIMIT 15", (uid,))
         todas_av = cr_av.fetchall(); cn_av.close()
-        avs = [x for x in todas_av if f"[{uid}]" not in str(x.get("leidos_por") or "")]
-        with st.container(border=True):
-            st.markdown(f"#### 📥 Bandeja de Mensajes de la Madre General ({len(avs)} pendiente{'s' if len(avs)!=1 else ''})")
-            if not avs:
-                st.caption("No tienes mensajes pendientes por leer.")
-            else:
-                for a_i in avs:
-                    st.info(f"📌 **{a_i['titulo']}** *({a_i['fecha']})*\n\n{a_i['mensaje']}")
-                    if st.button("✅ Marcar como Leído y Quitar de mi Bandeja", key=f"ok_av_{a_i['id']}_{uid}", use_container_width=True):
-                        cn_l = get_conn(); cr_l = cn_l.cursor()
-                        if a_i["destino_id"] == uid:
-                            cr_l.execute("DELETE FROM circulares_hc WHERE id=%s", (int(a_i["id"]),))
-                        else:
-                            nuevo_lp = str(a_i.get("leidos_por") or "") + f"[{uid}]"
-                            cr_l.execute("UPDATE circulares_hc SET leidos_por=%s WHERE id=%s", (nuevo_lp, int(a_i["id"])))
-                        cn_l.commit(); cn_l.close()
-                        st.toast("🗑️ Mensaje quitado de tu bandeja.")
-                        st.rerun()
-    except Exception:
-        pass
+        avs = [x for x in todas_av if f"[{uid}]" not in str(x["lp"] if isinstance(x, dict) else x[5])]
+    except Exception as e_av:
+        avs = []
+    st.markdown(f"#### 📥 Bandeja de Mensajes de la Madre General ({len(avs)} pendiente{'s' if len(avs)!=1 else ''})")
+    if not avs:
+        st.caption("No tienes mensajes pendientes por leer.")
+    else:
+        for a_i in avs:
+            aid = a_i["id"] if isinstance(a_i, dict) else a_i[0]
+            afec = a_i["fecha"] if isinstance(a_i, dict) else a_i[1]
+            adest = a_i["destino_id"] if isinstance(a_i, dict) else a_i[2]
+            atit = a_i["titulo"] if isinstance(a_i, dict) else a_i[3]
+            amsg = a_i["mensaje"] if isinstance(a_i, dict) else a_i[4]
+            alp = a_i["lp"] if isinstance(a_i, dict) else a_i[5]
+            st.info(f"📌 **{atit}** *({afec})*\n\n{amsg}")
+            if st.button("✅ Marcar como Leído y Quitar de mi Bandeja", key=f"ok_av_{aid}_{uid}", use_container_width=True):
+                cn_l = get_conn(); cr_l = cn_l.cursor()
+                if adest == uid:
+                    cr_l.execute("DELETE FROM circulares_hc WHERE id=%s", (int(aid),))
+                else:
+                    cr_l.execute("UPDATE circulares_hc SET leidos_por=%s WHERE id=%s", (str(alp) + f"[{uid}]", int(aid)))
+                cn_l.commit(); cn_l.close()
+                st.toast("🗑️ Mensaje quitado de tu bandeja.")
+                st.rerun()
+
 tab_ia, tab1, tab2, tab3, tab4, tab_g, tab5 = st.tabs([
     "🤖 Copiloto IA", "➕ Registrar", "🔄 Cambio/Traspaso", "📋 Historial y Recibos", "📊 Excel Oficial", "📈 Gráficos", "⚙️ Configuración"
 ])
