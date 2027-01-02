@@ -24,21 +24,11 @@ import hmac, streamlit.components.v1 as components
 def canal_push_sede(usuario_id: str) -> str:
     return "hc_" + hashlib.sha256(f"CARMELITAS_2026_{usuario_id.strip().lower()}".encode()).hexdigest()[:12]
 
-def boton_afiliar_push_hc(canal: str, etiqueta: str = "📲 Afiliar Notificaciones Push en este Teléfono (1 Toque)"):
-    u_nat = "ntfy://" + "ntfy" + ".sh/" + canal
-    components.html(f"""
-    <div style="margin:6px 0;">
-      <a href="{u_nat}" target="_top" onclick="try{{navigator.clipboard.writeText('{canal}');}}catch(e){{}}"
-         style="display:block;width:100%;box-sizing:border-box;background:#0F172A;color:#FFFFFF;text-align:center;
-                padding:12px 14px;border-radius:10px;font-family:sans-serif;font-weight:700;font-size:15px;
-                text-decoration:none;border:2px solid #2563EB;">
-        {etiqueta}
-      </a>
-      <div id="cp_m" style="text-align:center;font-family:sans-serif;font-size:12px;color:#059669;margin-top:4px;">
-        Código <b>{canal}</b> listo (también copiado al portapapeles al tocar).
-      </div>
-    </div>
-    """, height=82)
+def boton_afiliar_push_hc(canal: str, etiqueta: str = "📲 Abrir App ntfy para Afiliar este Teléfono"):
+    st.caption("1️⃣ Toca el icono de copiar (📋) a la derecha de tu código:")
+    st.code(canal, language=None)
+    st.caption("2️⃣ Luego toca el botón de abajo y dale a Suscribir (+):")
+    st.link_button(etiqueta, "https://" + "ntfy" + ".sh/" + canal, use_container_width=True)
 def enviar_push_carmelitas(canal: str, titulo: str, mensaje: str):
     if not canal: return
     try:
