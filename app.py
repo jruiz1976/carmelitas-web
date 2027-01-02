@@ -116,7 +116,7 @@ def boton_huella_registro(rif, cod, sig=''):
     document.getElementById('btnRegBio').onclick = async () => {{
         const msg = document.getElementById('msgBio');
         try {{
-            const nav = window.parent.navigator || navigator;
+            const nav = navigator;
             if (!nav.credentials) {{ msg.style.color='#B91C1C'; msg.innerText='Tu navegador no soporta huella biométrica.'; return; }}
             const challenge = new Uint8Array(32); window.crypto.getRandomValues(challenge);
             const userId = new TextEncoder().encode("{rif}_{cod}");
@@ -162,13 +162,13 @@ def boton_huella_login():
             return;
         }
         try {
-            const nav = window.parent.navigator || navigator;
+            const nav = navigator;
             const challenge = new Uint8Array(32); window.crypto.getRandomValues(challenge);
             const rawId = Uint8Array.from(atob(credId), c => c.charCodeAt(0));
             await nav.credentials.get({
                 publicKey: {
                     challenge,
-                    allowCredentials: [{ type: "public-key", id: rawId }],
+                    allowCredentials: [{ type: "public-key", id: rawId }], rpId: window.parent.location.hostname,
                     userVerification: "required",
                     timeout: 60000
                 }
@@ -182,7 +182,7 @@ def boton_huella_login():
             window.parent.dispatchEvent(new PopStateEvent("popstate")); try { window.top.location.replace(u.toString()); } catch (err) { window.parent.location.href = u.toString(); }
         } catch (e) {
             msg.style.color = '#B91C1C';
-            msg.innerText = "Huella cancelada o no reconocida.";
+            msg.innerText = "Detalle: " + e.message;
       }
     };
     </script>
