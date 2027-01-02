@@ -109,9 +109,9 @@ def firmar_bio_hc(uid_b: str, hash_clave: str) -> str:
 def widget_biometria_hc(modo: str, uid_b: str = "", firma: str = ""):
     ujs, fjs = json.dumps(uid_b.strip().lower()), json.dumps(firma)
     if modo == "registrar":
-        components.html(f'<button id="br" style="background:#2E7D32;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Vincular Huella / FaceID</button><p id="sb" style="font-size:12px;color:#aaa;text-align:center;"></p><script>document.getElementById("br").onclick=async()=>{{const s=document.getElementById("sb");try{{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const c=await navigator.credentials.create({{publicKey:{{challenge:ch,rp:{{name:"Hermanas Carmelitas"}},user:{{id:new TextEncoder().encode({ujs}),name:{ujs},displayName:{ujs}}},pubKeyCredParams:[{{type:"public-key",alg:-7}},{{type:"public-key",alg:-257}}],authenticatorSelection:{{authenticatorAttachment:"platform",userVerification:"required"}},timeout:60000}}}});if(c){{localStorage.setItem("hc_bu",{ujs});localStorage.setItem("hc_bs",{fjs});s.innerText="✅ Huella vinculada.";}}}}catch(e){{s.innerText="Error: "+e.message;}}}};</script>', height=80)
+        components.html(f'<button id="br" style="background:#2E7D32;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Vincular Huella / FaceID</button><p id="sb" style="font-size:12px;color:#aaa;text-align:center;"></p><script>document.getElementById("br").onclick=async()=>{{const s=document.getElementById("sb");try{{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const c=await navigator.credentials.create({{publicKey:{{challenge:ch,rp:{{name:"Hermanas Carmelitas"}},user:{{id:new TextEncoder().encode({ujs}),name:{ujs},displayName:{ujs}}},pubKeyCredParams:[{{type:"public-key",alg:-7}},{{type:"public-key",alg:-257}}],authenticatorSelection:{{authenticatorAttachment:"platform",userVerification:"required"}},timeout:60000}}}});if(c){{localStorage.setItem("hc_bu",{ujs});localStorage.setItem("hc_bs",{fjs});s.style.color="#4ade80";s.innerText="✅ Huella / FaceID vinculada.";}}}}catch(e){{s.style.color="#f87171";s.innerText="Error: "+e.message;}}}};</script>', height=80)
     else:
-        components.html('<div id="bx" style="display:block;"><button id="bl" style="background:#1565C0;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Entrar con Huella / FaceID</button></div><script>const u=localStorage.getItem("hc_bu"),s=localStorage.getItem("hc_bs");if(u&&s&&window.PublicKeyCredential){document.getElementById("bl").innerText="👆 Entrar con Huella ("+u+")";}document.getElementById("bl").onclick=async()=>{if(!u||!s){alert("Primero inicia sesión con tu clave y vincula tu huella en ⚙️ Configuración.");return;}try{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const a=await navigator.credentials.get({publicKey:{challenge:ch,userVerification:"required",timeout:60000}});if(a){const url=new URL(window.parent.location.href);url.searchParams.set("bio_u",u);url.searchParams.set("bio_s",s);window.parent.location.href=url.toString();}}catch(e){}};</script>', height=65)
+        components.html('<button id="bl" style="background:#1565C0;color:#fff;border:none;padding:11px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Entrar con Huella / FaceID</button><script>const u=localStorage.getItem("hc_bu"),s=localStorage.getItem("hc_bs");if(u&&s){document.getElementById("bl").innerText="👆 Entrar con Huella ("+u+")";}document.getElementById("bl").onclick=async()=>{if(!u||!s){alert("Primero inicia sesión con tu clave y vincula tu huella en ⚙️ Configuración.");return;}try{const ch=new Uint8Array(16);crypto.getRandomValues(ch);const a=await navigator.credentials.get({publicKey:{challenge:ch,userVerification:"required",timeout:60000}});if(a){const url=new URL(window.parent.location.href);url.searchParams.set("bio_u",u);url.searchParams.set("bio_s",s);window.parent.location.href=url.toString();}}catch(e){alert("No se pudo verificar huella: "+e.message);}};</script>', height=55)
 TZ_VE = timezone(timedelta(hours=-4))
 def ahora_ve():
     return datetime.now(TZ_VE)
@@ -329,6 +329,7 @@ if not st.session_state.autenticado:
                         except Exception as e:
                             st.error(f"⚠️ Error de conexión: {e}")
         st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
+        widget_biometria_hc("login")
     st.stop()
 
 CATS_INGRESO = [
@@ -557,6 +558,7 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
                 cn = get_conn(); cr = cn.cursor()
                 cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(nc1), uid))
                 cn.commit(); cn.close(); st.session_state.debe_cambiar = False; st.rerun()
+        widget_biometria_hc("login")
     st.stop()
 
 if uid == "admin_general":
@@ -853,6 +855,7 @@ if uid == "admin_general":
         cn_ba = get_conn(); cr_ba = cn_ba.cursor(); cr_ba.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id='admin_general'"); rba = cr_ba.fetchone(); cn_ba.close()
         if rba: widget_biometria_hc("registrar", "admin_general", firmar_bio_hc("admin_general", rba["clave_acceso"]))
 
+        widget_biometria_hc("login")
     st.stop()
 
 # ==========================================
