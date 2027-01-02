@@ -422,7 +422,7 @@ if not st.session_state.autenticado:
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
                 if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
-                    pin_6 = str(secrets.randbelow(900000) + 100000)
+                    import random; pin_6 = str(random.SystemRandom().randint(100000, 999999))
                     st.session_state["pin_rec_adm"] = pin_6
                     enviar_push_carmelitas(canal_push_sede("admin_general"), "Código de Rescate Admin General", f"Su código temporal de un solo uso para restablecer la clave de Administración General es: {pin_6}")
                     st.info("📲 Código de 6 dígitos enviado a la app ntfy del teléfono de la Madre General.")
@@ -693,7 +693,7 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
                 if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
-                    pin_6 = str(secrets.randbelow(900000) + 100000)
+                    import random; pin_6 = str(random.SystemRandom().randint(100000, 999999))
                     st.session_state["pin_rec_adm"] = pin_6
                     enviar_push_carmelitas(canal_push_sede("admin_general"), "Código de Rescate Admin General", f"Su código temporal de un solo uso para restablecer la clave de Administración General es: {pin_6}")
                     st.info("📲 Código de 6 dígitos enviado a la app ntfy del teléfono de la Madre General.")
@@ -1082,7 +1082,7 @@ if uid == "admin_general":
             u_rec = st.text_input("Usuario de la Comunidad (ej: carmelitas1) o admin_general:", key="u_rec_hc").strip().lower()
             if u_rec == "admin_general":
                 if st.button("📲 Enviar Código de Rescate (6 dígitos) al Teléfono Push", use_container_width=True, key="btn_send_pin_adm"):
-                    pin_6 = str(secrets.randbelow(900000) + 100000)
+                    import random; pin_6 = str(random.SystemRandom().randint(100000, 999999))
                     st.session_state["pin_rec_adm"] = pin_6
                     enviar_push_carmelitas(canal_push_sede("admin_general"), "Código de Rescate Admin General", f"Su código temporal de un solo uso para restablecer la clave de Administración General es: {pin_6}")
                     st.info("📲 Código de 6 dígitos enviado a la app ntfy del teléfono de la Madre General.")
