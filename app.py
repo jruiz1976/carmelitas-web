@@ -909,6 +909,46 @@ if uid == "admin_general":
     if mc_list: st.info("🔒 **Meses cerrados activos:** " + ", ".join(f"{opts_s.get(r['usuario_id'], r['usuario_id'])}: {r['mes_anio']}" for r in mc_list))
 
     st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
+    with t_adm5:
+        st.markdown("### 📢 Envío de Circulares y Alertas Push a las Comunidades")
+        st.caption("Envía comunicados urgentes o recordatorios de cierre contable a una comunidad específica o a las 16 sedes simultáneamente.")
+        cn_c = get_conn(); cr_c = cn_c.cursor()
+        cr_c.execute("CREATE TABLE IF NOT EXISTS circulares_hc (id SERIAL PRIMARY KEY, fecha TEXT, destino_id TEXT, destino_nom TEXT, titulo TEXT, mensaje TEXT)")
+        cn_c.commit()
+        cr_c.execute("SELECT usuario_id, comunidad FROM configuracion WHERE usuario_id != 'admin_general' ORDER BY comunidad")
+        sedes_lst = cr_c.fetchall()
+        opciones_dest = {"TODAS": "🌎 Todas las Comunidades (Envío Masivo)"}
+        for s_it in sedes_lst:
+            opciones_dest[s_it["usuario_id"]] = f"🏛️ {s_it['comunidad']} ({s_it['usuario_id']})"
+        dest_sel = st.selectbox("Destinatario:", list(opciones_dest.keys()), format_func=lambda x: opciones_dest[x], key="sel_dest_push_hc")
+        tit_c = st.text_input("Asunto / Título del Comunicado:", placeholder="Ej: Recordatorio de Cierre Contable Mensual", key="tit_circ_hc")
+        msg_c = st.text_area("Mensaje de la Circular:", placeholder="Escriba aquí las instrucciones para las Hermanas Ecónomas...", height=120, key="msg_circ_hc")
+        if st.button("🚀 Enviar Circular y Notificación Push", type="primary", use_container_width=True, key="btn_send_circ_hc"):
+            if not tit_c.strip() or not msg_c.strip():
+                st.error("⚠️ Escriba el asunto y el mensaje antes de enviar.")
+            else:
+                f_now = datetime.now(TZ_VE).strftime("%d/%m/%Y %I:%M %p")
+                cr_c.execute("INSERT INTO circulares_hc (fecha, destino_id, destino_nom, titulo, mensaje) VALUES (%s, %s, %s, %s, %s)", (f_now, dest_sel, opciones_dest[dest_sel], tit_c.strip(), msg_c.strip()))
+                cn_c.commit()
+                if dest_sel == "TODAS":
+                    for s_it in sedes_lst:
+                        enviar_push_carmelitas(canal_push_sede(s_it["usuario_id"]), f"Madre General: {tit_c.strip()}", msg_c.strip())
+                    st.success(f"✅ Circular enviada por Push y cartelera a las {len(sedes_lst)} comunidades.")
+                else:
+                    enviar_push_carmelitas(canal_push_sede(dest_sel), f"Madre General: {tit_c.strip()}", msg_c.strip())
+                    st.success(f"✅ Circular enviada a {opciones_dest[dest_sel]}.")
+        st.divider()
+        st.markdown("#### 📜 Historial de Circulares Enviadas")
+        cr_c.execute("SELECT * FROM circulares_hc ORDER BY id DESC LIMIT 15")
+        hist_c = cr_c.fetchall(); cn_c.close()
+        for hc_i in hist_c:
+            with st.expander(f"📌 {hc_i['fecha']} | {hc_i['titulo']} → {hc_i['destino_nom']}"):
+                st.write(hc_i["mensaje"])
+                if st.button("🗑️ Eliminar Circular", key=f"del_circ_{hc_i['id']}"):
+                    cn_dc = get_conn(); cr_dc = cn_dc.cursor()
+                    cr_dc.execute("DELETE FROM circulares_hc WHERE id=%s", (int(hc_i["id"]),))
+                    cn_dc.commit(); cn_dc.close(); st.rerun()
+
     with t_adm4:
         st.markdown("#### Cambiar Clave de Administración General")
         with st.form("f_adm_clave"):
