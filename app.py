@@ -911,6 +911,7 @@ if uid == "admin_general":
     with t_adm5:
         st.markdown("### 📢 Envío de Circulares y Alertas Push a las Comunidades")
         st.caption("Envía comunicados urgentes o recordatorios de cierre contable a una comunidad específica o a las 16 sedes simultáneamente.")
+        st.info(f"📲 **Canal Push de esta Sede ({dest_sel}):** `{canal_push_sede(dest_sel)}`")
         cn_c = get_conn(); cr_c = cn_c.cursor()
         cr_c.execute("CREATE TABLE IF NOT EXISTS circulares_hc (id SERIAL PRIMARY KEY, fecha TEXT, destino_id TEXT, destino_nom TEXT, titulo TEXT, mensaje TEXT)")
         cn_c.commit()
