@@ -106,14 +106,90 @@ def generar_pdf_informe_ia(titulo_doc: str, comunidad_nom: str, responsable_nom:
 def firmar_bio_hc(uid_b: str, hash_clave: str) -> str:
     return hmac.new(b"HC_BIO_2026_SECURE", f"{uid_b.strip().lower()}:{hash_clave}".encode(), hashlib.sha256).hexdigest()[:24]
 
-def widget_biometria_hc(modo: str, uid_b: str = "", firma: str = ""):
-    ujs, fjs = json.dumps(uid_b.strip().lower()), json.dumps(firma)
-    if modo == "registrar":
-        url_acc = "https://" + "sistema-contable-carmelitas" + ".streamlit" + f".app/?bio_u={uid_b.strip().lower()}&bio_s={firma}"
-        st.info("📲 **Acceso Rápido en tu Celular (1 Toque):** Abre este enlace en Chrome/Safari y toca **⋮ → Añadir a pantalla de inicio**. Así entrarás directo sin escribir clave:")
-        st.code(url_acc, language=None)
-    else:
-        components.html('<div id="wrapBio"><button id="bl" style="background:#1565C0;color:#fff;border:none;padding:11px;border-radius:8px;font-weight:700;width:100%;cursor:pointer;">👆 Entrar con Huella / Acceso Rápido</button></div><script>const u=localStorage.getItem("hc_bu"),s=localStorage.getItem("hc_bs");if(u&&s){document.getElementById("bl").innerText="👆 Verificar Huella ("+u+")";}document.getElementById("bl").onclick=async()=>{if(!u||!s){alert("Primero inicia sesión con tu clave y vincula tu dispositivo en ⚙️ Configuración.");return;}try{if(window.PublicKeyCredential){const ch=new Uint8Array(16);crypto.getRandomValues(ch);await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:"Hermanas Carmelitas"},user:{id:new TextEncoder().encode(u),name:u,displayName:u},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:30000}});}}catch(e){return;}const dest="https://" + "sistema-contable-carmelitas" + ".streamlit" + ".app/?bio_u="+encodeURIComponent(u)+"&bio_s="+encodeURIComponent(s);document.getElementById("wrapBio").innerHTML=`<a href="${dest}" target="_top" style="display:block;background:#2E7D32;color:#fff;text-decoration:none;text-align:center;padding:12px;border-radius:8px;font-weight:800;">✅ Huella Verificada — Toca aquí para Abrir Sesión</a>`;};</script>', height=60)
+def boton_huella_registro(rif, cod, sig=''):
+    components.html(f"""
+    <button id="btnRegBio" style="width:100%;padding:12px;background:#0F172A;color:white;border:none;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;">
+        👆 Vincular Huella Dactilar de este Teléfono
+    </button>
+    <p id="msgBio" style="font-family:sans-serif;font-size:13px;color:#15803D;margin-top:8px;line-height:1.3;"></p>
+    <script>
+    document.getElementById('btnRegBio').onclick = async () => {{
+        const msg = document.getElementById('msgBio');
+        try {{
+            const nav = window.parent.navigator || navigator;
+            if (!nav.credentials) {{ msg.style.color='#B91C1C'; msg.innerText='Tu navegador no soporta huella biométrica.'; return; }}
+            const challenge = new Uint8Array(32); window.crypto.getRandomValues(challenge);
+            const userId = new TextEncoder().encode("{rif}_{cod}");
+            const cred = await nav.credentials.create({{
+                publicKey: {{
+                    challenge,
+                    rp: {{ name: "Hermanas Carmelitas" }},
+                    user: {{ id: userId, name: "{cod}", displayName: "Inmueble {cod}" }},
+                    pubKeyCredParams: [{{ type: "public-key", alg: -7 }}, {{ type: "public-key", alg: -257 }}],
+                    authenticatorSelection: {{ authenticatorAttachment: "platform", userVerification: "required" }},
+                    timeout: 60000
+                }}
+            }});
+            const credId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+            window.parent.localStorage.setItem("hc_bio_u", "{rif}"); window.parent.localStorage.setItem("hc_bio_sig", "{sig}");
+            window.parent.localStorage.setItem("hc_bio_c", "{cod}");
+            window.parent.localStorage.setItem("hc_bio_id", credId);
+            msg.style.color = '#15803D';
+            msg.innerText = "✅ ¡Huella vinculada! La próxima vez usa el botón verde en el inicio.";
+        }} catch (e) {{
+            msg.style.color = '#B91C1C';
+            msg.innerText = "Error: " + e.message;
+        }}
+    }};
+    </script>
+    """, height=125)
+
+def boton_huella_login():
+    components.html("""
+    <button id="btnLogBio" style="width:100%;padding:12px;background:#16A34A;color:white;border:none;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;">
+        👆 ENTRAR CON HUELLA DACTILAR
+    </button>
+    <p id="msgLogBio" style="font-family:sans-serif;font-size:12px;color:#475569;margin:4px 0 0 0;"></p>
+    <script>
+    document.getElementById('btnLogBio').onclick = async () => {
+        const msg = document.getElementById('msgLogBio');
+        const rif = window.parent.localStorage.getItem("hc_bio_u");
+        const cod = window.parent.localStorage.getItem("hc_bio_c");
+        const credId = window.parent.localStorage.getItem("hc_bio_id"); const sig = window.parent.localStorage.getItem("hc_bio_sig") || "";
+        if (!rif || !cod || !credId) {
+            msg.style.color = '#B91C1C';
+            msg.innerText = "Primero entra con tu clave y vincula tu huella en ⚙️ Configuración.";
+            return;
+        }
+        try {
+            const nav = window.parent.navigator || navigator;
+            const challenge = new Uint8Array(32); window.crypto.getRandomValues(challenge);
+            const rawId = Uint8Array.from(atob(credId), c => c.charCodeAt(0));
+            await nav.credentials.get({
+                publicKey: {
+                    challenge,
+                    allowCredentials: [{ type: "public-key", id: rawId }],
+                    userVerification: "required",
+                    timeout: 60000
+                }
+            });
+            msg.style.color = '#15803D';
+            msg.innerText = "Verificando acceso...";
+            const u = new URL(window.parent.location.href);
+            u.searchParams.set("bio_rif", rif);
+            u.searchParams.set("bio_cod", cod); u.searchParams.set("bio_sig", sig); u.searchParams.set("bio_sig", sig);
+            window.parent.history.pushState({}, "", u.toString());
+            window.parent.dispatchEvent(new PopStateEvent("popstate")); try { window.top.location.replace(u.toString()); } catch (err) { window.parent.location.href = u.toString(); }
+        } catch (e) {
+            msg.style.color = '#B91C1C';
+            msg.innerText = "Huella cancelada o no reconocida.";
+      }
+    };
+    </script>
+    """, height=85)
+
+
+
 TZ_VE = timezone(timedelta(hours=-4))
 def ahora_ve():
     return datetime.now(TZ_VE)
@@ -331,24 +407,8 @@ if not st.session_state.autenticado:
                         except Exception as e:
                             st.error(f"⚠️ Error de conexión: {e}")
         st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
-        with st.expander("⚡ Acceso Rápido (Sin escribir clave larga)"):
-            st.caption("Usa el código rápido vinculado en tu teléfono o pega tu enlace de acceso directo.")
-            u_rap = st.text_input("Usuario:", placeholder="Ej: carmelitas1", key="u_rap_hc").strip().lower()
-            pin_rap = st.text_input("Código Rápido (6 primeros caracteres de tu firma en Configuración):", type="password", key="p_rap_hc").strip()
-            if st.button("⚡ Entrar Rápido", use_container_width=True, key="btn_rap_go"):
-                cn_rp = get_conn(); cr_rp = cn_rp.cursor()
-                cr_rp.execute("SELECT * FROM configuracion WHERE usuario_id=%s", (u_rap,))
-                urp = cr_rp.fetchone(); cn_rp.close()
-                if urp and pin_rap and firmar_bio_hc(u_rap, urp["clave_acceso"]).startswith(pin_rap):
-                    st.session_state.autenticado = True
-                    st.session_state.uid = u_rap
-                    st.session_state.debe_cambiar = urp["clave_acceso"].startswith("TEMP:")
-                    st.session_state.intentos_fallidos = 0
-                    st.session_state.ultima_actividad = time.time()
-                    st.rerun()
-                else:
-                    st.error("❌ Usuario o Código Rápido incorrecto.")
-        st.stop()
+        boton_huella_login()
+    st.stop()
 
 CATS_INGRESO = [
     "Ofrendas y Colectas", "Diezmos", "Donaciones", "Subsidios / Ayudas",
@@ -576,24 +636,8 @@ if st.session_state.get("debe_cambiar", False) and uid != "admin_general":
                 cn = get_conn(); cr = cn.cursor()
                 cr.execute("UPDATE configuracion SET clave_acceso = %s WHERE usuario_id = %s", (encriptar_clave(nc1), uid))
                 cn.commit(); cn.close(); st.session_state.debe_cambiar = False; st.rerun()
-        with st.expander("⚡ Acceso Rápido (Sin escribir clave larga)"):
-            st.caption("Usa el código rápido vinculado en tu teléfono o pega tu enlace de acceso directo.")
-            u_rap = st.text_input("Usuario:", placeholder="Ej: carmelitas1", key="u_rap_hc").strip().lower()
-            pin_rap = st.text_input("Código Rápido (6 primeros caracteres de tu firma en Configuración):", type="password", key="p_rap_hc").strip()
-            if st.button("⚡ Entrar Rápido", use_container_width=True, key="btn_rap_go"):
-                cn_rp = get_conn(); cr_rp = cn_rp.cursor()
-                cr_rp.execute("SELECT * FROM configuracion WHERE usuario_id=%s", (u_rap,))
-                urp = cr_rp.fetchone(); cn_rp.close()
-                if urp and pin_rap and firmar_bio_hc(u_rap, urp["clave_acceso"]).startswith(pin_rap):
-                    st.session_state.autenticado = True
-                    st.session_state.uid = u_rap
-                    st.session_state.debe_cambiar = urp["clave_acceso"].startswith("TEMP:")
-                    st.session_state.intentos_fallidos = 0
-                    st.session_state.ultima_actividad = time.time()
-                    st.rerun()
-                else:
-                    st.error("❌ Usuario o Código Rápido incorrecto.")
-        st.stop()
+        boton_huella_login()
+    st.stop()
 
 if uid == "admin_general":
     c_h1, c_h2 = st.columns([4, 1])
@@ -887,26 +931,10 @@ if uid == "admin_general":
                 else: enviar_push_carmelitas(canal_push_sede(dp.split("(")[-1].replace(")","").strip()), tp, mp)
                 st.success("✅ Push enviado.")
         cn_ba = get_conn(); cr_ba = cn_ba.cursor(); cr_ba.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id='admin_general'"); rba = cr_ba.fetchone(); cn_ba.close()
-        if rba: widget_biometria_hc("registrar", "admin_general", firmar_bio_hc("admin_general", rba["clave_acceso"]))
+        if rba: boton_huella_registro("HC", "admin_general", firmar_bio_hc("admin_general", rba["clave_acceso"]))
 
-        with st.expander("⚡ Acceso Rápido (Sin escribir clave larga)"):
-            st.caption("Usa el código rápido vinculado en tu teléfono o pega tu enlace de acceso directo.")
-            u_rap = st.text_input("Usuario:", placeholder="Ej: carmelitas1", key="u_rap_hc").strip().lower()
-            pin_rap = st.text_input("Código Rápido (6 primeros caracteres de tu firma en Configuración):", type="password", key="p_rap_hc").strip()
-            if st.button("⚡ Entrar Rápido", use_container_width=True, key="btn_rap_go"):
-                cn_rp = get_conn(); cr_rp = cn_rp.cursor()
-                cr_rp.execute("SELECT * FROM configuracion WHERE usuario_id=%s", (u_rap,))
-                urp = cr_rp.fetchone(); cn_rp.close()
-                if urp and pin_rap and firmar_bio_hc(u_rap, urp["clave_acceso"]).startswith(pin_rap):
-                    st.session_state.autenticado = True
-                    st.session_state.uid = u_rap
-                    st.session_state.debe_cambiar = urp["clave_acceso"].startswith("TEMP:")
-                    st.session_state.intentos_fallidos = 0
-                    st.session_state.ultima_actividad = time.time()
-                    st.rerun()
-                else:
-                    st.error("❌ Usuario o Código Rápido incorrecto.")
-        st.stop()
+        boton_huella_login()
+    st.stop()
 
 # ==========================================
 # 6. PANEL INDIVIDUAL DE CADA COMUNIDAD
@@ -1250,6 +1278,6 @@ with tab5:
     csd = canal_push_sede(uid)
     st.info(f"📲 Canal Push Comunidad: **{csd}** (https://ntfy.sh/{csd}) — En Android toque **Corregir ahora** en batería.")
     cn_bs = get_conn(); cr_bs = cn_bs.cursor(); cr_bs.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id=%s", (uid,)); rbs = cr_bs.fetchone(); cn_bs.close()
-    if rbs: widget_biometria_hc("registrar", uid, firmar_bio_hc(uid, rbs["clave_acceso"]))
+    if rbs: boton_huella_registro("HC", uid, firmar_bio_hc(uid, rbs["clave_acceso"]))
 
 st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
