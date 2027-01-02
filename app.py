@@ -940,7 +940,14 @@ if uid == "admin_general":
                     enviar_push_carmelitas(canal_push_sede(dest_sel), f"Madre General: {tit_c.strip()}", msg_c.strip())
                     st.toast(f"✅ Circular enviada a {opciones_dest[dest_sel]}.", icon="📢")
         st.divider()
-        st.markdown("#### 📜 Historial de Circulares Enviadas")
+        h_col1, h_col2 = st.columns([3, 1])
+        h_col1.markdown("#### 📜 Historial de Circulares Enviadas")
+        if h_col2.button("🧹 Limpiar Historial", use_container_width=True, key="btn_clear_all_circ"):
+            cn_cl = get_conn(); cr_cl = cn_cl.cursor()
+            cr_cl.execute("DELETE FROM circulares_hc")
+            cn_cl.commit(); cn_cl.close()
+            st.toast("🧹 Historial de circulares limpiado.")
+            st.rerun()
         cr_c.execute("SELECT * FROM circulares_hc ORDER BY id DESC LIMIT 15")
         hist_c = cr_c.fetchall(); cn_c.close()
         for hc_i in hist_c:
