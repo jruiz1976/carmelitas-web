@@ -430,6 +430,15 @@ if not st.session_state.autenticado:
 3. **Responsabilidad sobre Comprobantes y Archivos Subidos:** Cada usuario autorizado es responsable de la veracidad, licitud y confidencialidad de las imágenes, facturas y soportes digitales que cargue en su respectiva sede.
 4. **Licencia y Resolución de Controversias:** El licenciamiento se rige bajo modalidad institucional autorizada por el Titular, sometiéndose cualquier controversia a las leyes de la República Bolivariana de Venezuela.
 """)
+with st.expander("⚖️ Términos de Uso, Política de Privacidad y Declaración de IA"):
+    st.markdown("""
+**Titular y Operador de la Plataforma:** Lcdo. Jesús Martín Ruiz González — Cumaná, Estado Sucre, Venezuela.
+
+1. **Privacidad y Protección de Datos (Art. 60 CRBV):** Los datos personales, contables y comprobantes registrados en el *Sistema Contable Institucional* se procesan bajo cifrado TLS 1.3 y aislamiento estricto por comunidad, utilizándose exclusivamente para la administración interna de la Congregación. No se comercializan ni ceden a terceros.
+2. **Declaración Transparente de Inteligencia Artificial:** Esta plataforma integra un módulo de asistencia virtual basado en modelos de Inteligencia Artificial generativa. Sus respuestas tienen carácter estrictamente informativo y de apoyo administrativo; no sustituyen una auditoría contable certificada ni asesoramiento jurídico formal.
+3. **Responsabilidad sobre Comprobantes y Archivos Subidos:** Cada usuario autorizado es responsable de la veracidad, licitud y confidencialidad de las imágenes, facturas y soportes digitales que cargue en su respectiva sede.
+4. **Licencia y Resolución de Controversias:** El licenciamiento se rige bajo modalidad institucional autorizada por el Titular, sometiéndose cualquier controversia a las leyes de la República Bolivariana de Venezuela.
+""")
 st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
         boton_huella_login()
         with st.expander("🔑 ¿Olvidaste tu contraseña?"):
@@ -1016,6 +1025,15 @@ if uid == "admin_general":
 3. **Responsabilidad sobre Comprobantes y Archivos Subidos:** Cada usuario autorizado es responsable de la veracidad, licitud y confidencialidad de las imágenes, facturas y soportes digitales que cargue en su respectiva sede.
 4. **Licencia y Resolución de Controversias:** El licenciamiento se rige bajo modalidad institucional autorizada por el Titular, sometiéndose cualquier controversia a las leyes de la República Bolivariana de Venezuela.
 """)
+with st.expander("⚖️ Términos de Uso, Política de Privacidad y Declaración de IA"):
+    st.markdown("""
+**Titular y Operador de la Plataforma:** Lcdo. Jesús Martín Ruiz González — Cumaná, Estado Sucre, Venezuela.
+
+1. **Privacidad y Protección de Datos (Art. 60 CRBV):** Los datos personales, contables y comprobantes registrados en el *Sistema Contable Institucional* se procesan bajo cifrado TLS 1.3 y aislamiento estricto por comunidad, utilizándose exclusivamente para la administración interna de la Congregación. No se comercializan ni ceden a terceros.
+2. **Declaración Transparente de Inteligencia Artificial:** Esta plataforma integra un módulo de asistencia virtual basado en modelos de Inteligencia Artificial generativa. Sus respuestas tienen carácter estrictamente informativo y de apoyo administrativo; no sustituyen una auditoría contable certificada ni asesoramiento jurídico formal.
+3. **Responsabilidad sobre Comprobantes y Archivos Subidos:** Cada usuario autorizado es responsable de la veracidad, licitud y confidencialidad de las imágenes, facturas y soportes digitales que cargue en su respectiva sede.
+4. **Licencia y Resolución de Controversias:** El licenciamiento se rige bajo modalidad institucional autorizada por el Titular, sometiéndose cualquier controversia a las leyes de la República Bolivariana de Venezuela.
+""")
 st.markdown('<div style="text-align:center;color:#999;font-size:12px;margin-top:28px;padding:10px;border-top:1px solid #333;">© 2026 Sistema Contable Institucional | Diseñado por: <b>Lcdo. Jesús Martín Ruiz González</b> - Tel / WhatsApp: 0424-8446911</div>', unsafe_allow_html=True)
     with t_adm5:
         st.markdown("### 📢 Envío de Circulares y Alertas Push a las Comunidades")
@@ -1526,6 +1544,15 @@ with tab5:
     cn_bs = get_conn(); cr_bs = cn_bs.cursor(); cr_bs.execute("SELECT clave_acceso FROM configuracion WHERE usuario_id=%s", (uid,)); rbs = cr_bs.fetchone(); cn_bs.close()
     if rbs: boton_huella_registro("HC", uid, rbs["clave_acceso"])
 
+with st.expander("⚖️ Términos de Uso, Política de Privacidad y Declaración de IA"):
+    st.markdown("""
+**Titular y Operador de la Plataforma:** Lcdo. Jesús Martín Ruiz González — Cumaná, Estado Sucre, Venezuela.
+
+1. **Privacidad y Protección de Datos (Art. 60 CRBV):** Los datos personales, contables y comprobantes registrados en el *Sistema Contable Institucional* se procesan bajo cifrado TLS 1.3 y aislamiento estricto por comunidad, utilizándose exclusivamente para la administración interna de la Congregación. No se comercializan ni ceden a terceros.
+2. **Declaración Transparente de Inteligencia Artificial:** Esta plataforma integra un módulo de asistencia virtual basado en modelos de Inteligencia Artificial generativa. Sus respuestas tienen carácter estrictamente informativo y de apoyo administrativo; no sustituyen una auditoría contable certificada ni asesoramiento jurídico formal.
+3. **Responsabilidad sobre Comprobantes y Archivos Subidos:** Cada usuario autorizado es responsable de la veracidad, licitud y confidencialidad de las imágenes, facturas y soportes digitales que cargue en su respectiva sede.
+4. **Licencia y Resolución de Controversias:** El licenciamiento se rige bajo modalidad institucional autorizada por el Titular, sometiéndose cualquier controversia a las leyes de la República Bolivariana de Venezuela.
+""")
 with st.expander("⚖️ Términos de Uso, Política de Privacidad y Declaración de IA"):
     st.markdown("""
 **Titular y Operador de la Plataforma:** Lcdo. Jesús Martín Ruiz González — Cumaná, Estado Sucre, Venezuela.
